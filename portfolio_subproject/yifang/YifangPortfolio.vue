@@ -54,7 +54,7 @@ const gallery = computed(() => {
   return image.value && !images.includes(image.value) ? [image.value] : images
 })
 const readingSlot = computed(() => {
-  if (reading.value === 'resume') return { url: '/folio-documents/Yifang-Wang-Resume-2026-11.docx' }
+  if (reading.value === 'resume') return { url: '/folio-documents/Yifang-Wang-Resume-2026-11-19.pdf' }
   if (reading.value === 'sample') return { url: sampleDocument }
   if (!reading.value) return
   const url = media.value[reading.value]?.url || localDocuments?.[reading.value]
@@ -294,11 +294,11 @@ onUnmounted(() => {
 
     <Transition name="folio-dialog">
       <SpaceDialog v-if="reading" :class="{ 'folio-fullscreen-dialog': reading === 'sample' }" :title="readingTitle" reader @close="reading = null">
-        <DocumentPreview v-if="readingSlot" :src="readingSlot.url" :kind="reading === 'resume' ? 'docx' : 'pdf'" :title="readingTitle" @escape="reading = null" />
+        <DocumentPreview v-if="readingSlot" :src="readingSlot.url" kind="pdf" :title="readingTitle" @escape="reading = null" />
         <p v-else class="folio-document-empty">{{ reading === 'resume' ? 'The résumé PDF has not been added to this preview.' : 'The original PDF will be available here when its public file is connected.' }}</p>
         <template v-if="readingSlot" #footer>
           <a v-if="reading === 'sample'" :href="readingSlot.url" download>Download sample PDF ↓</a>
-          <a v-else :href="readingSlot.url" target="_blank" rel="noopener noreferrer">{{ reading === 'resume' ? 'Download résumé · DOCX ↗' : 'Open original PDF ↗' }}</a>
+          <a v-else :href="readingSlot.url" target="_blank" rel="noopener noreferrer">{{ reading === 'resume' ? 'Download résumé · PDF ↗' : 'Open original PDF ↗' }}</a>
         </template>
       </SpaceDialog>
     </Transition>

@@ -25,10 +25,13 @@
 }
 @media(orientation:portrait) {
  .folio-case--photolio .folio-affiliations {grid-template-columns:repeat(2,minmax(0,1fr));}
- .folio-case--photolio .folio-case__cover { min-height:var(--folio-view); padding-right:var(--gutter); justify-content:flex-start; padding-top:8dvh; }
- .folio-case--photolio .folio-case__cover h2 { font-size:clamp(36px,8.5vw,76px); margin-top:30px; }
- .photolio-cover-logo { position:relative; order:3; width:60%; height:30dvh; margin:16px 0 0 auto; top:auto; right:auto; transform:none; }
- .folio-case--photolio .folio-case__cover p { max-width:42ch; }
+ .folio-case--photolio .folio-case__cover { min-height:var(--folio-view); display:grid; grid-template-columns:minmax(0,.38fr) minmax(0,.62fr); align-content:start; align-items:start; gap:clamp(24px,4dvh,90px) 6%; padding-right:var(--gutter); padding-block:7dvh; }
+ .folio-case--photolio .folio-case__cover .folio-eyebrow {grid-column:1/-1;grid-row:1;}
+ .folio-case--photolio .folio-case__cover h2 {grid-column:1/-1;grid-row:2; font-size:clamp(36px,8.5vw,180px); margin:0;}
+ .photolio-cover-logo { position:relative;grid-column:1;grid-row:3;width:100%;height:auto;max-height:35dvh;margin:0;top:auto;right:auto;transform:none;mask-image:none; }
+ .folio-case--photolio .folio-case__cover p {grid-column:2;grid-row:3;max-width:42ch;font-size:clamp(16px,2.2vw,42px);}
+ #photolio-theme-2 {display:flex;flex-direction:column;align-items:stretch;}
+ #photolio-theme-2 .photolio-media--1 {flex:1;min-height:max(340px,48dvh);}
  .folio-case--photolio .folio-theme { grid-template-rows:auto minmax(280px,1fr); }
  .folio-case--photolio .folio-theme { display:block; }
  .folio-case--photolio .folio-theme__copy { display:contents; }

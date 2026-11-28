@@ -1,0 +1,58 @@
+# Yifang portfolio continuation
+
+## Current priorities and boundaries
+
+The user's ordered rules from 2026-11-28 apply in this order:
+
+1. Keep changes reversible. Preserve bounded wheel/touch paging, hover inversion, navigation, image preview and reduced-motion behavior.
+2. A single-page request must affect only that page. Scope selectors to its project and page ID/component. Do not fix a local issue by editing global page geometry, palettes, typography, or the paging controller.
+3. Check portrait and landscape independently, including large CSS viewports. A successful build is not visual acceptance.
+4. Approved copy, project sequence and contribution attribution remain authoritative. Do not rewrite them during visual work.
+5. Preserve unrelated dirty files and never include local handoffs, credentials or backup folders in public repositories.
+
+## Ownership
+
+- `styles/photolio.css`: Photolio page overrides; portrait cover rules target `.folio-case--photolio .folio-case__cover`. Community carousel sizing targets `#photolio-theme-2` only.
+- `DeviceImage.vue`: deliberately shared phone/screen/photo frame. Any change here requires checking the home wheel, Selected Work, MIAOZER and Photolio. Phone bezel scaling is an explicitly authorized shared change; screen/photo treatment stays distinct.
+- `PhotolioMedia.vue`: Photolio video, carousel, storage diagram and three screenshots. Preserve the video playback owner and carousel controls.
+- `PhotolioVisual.vue`: construction poster, independent phone frame and object hover behavior.
+- `useFolioPaging.ts`, `useFolioCursor.ts`, global `foundation` / `case-themes` / `case-opening` styles: do not change for a local composition request.
+- Formal portfolio excludes media samples and DesignLab. The separate lab lives at `/?view=lab#/pages/yifang-wang?work=media-samples`.
+
+## Responsive sizing decisions
+
+CSS pixels represent the available layout viewport, not the panel's physical resolution. Browser zoom and OS display scaling affect that viewport. Do not detect browser zoom or devicePixelRatio to compensate; do not tell readers to zoom out.
+
+Phone bezel: size relative to the rendered device itself, with a small-device floor and large-device ceiling. `DeviceImage` owns an inline-size container; its shell uses `clamp(3px, 1.5cqw, 18px)`. Inner radius subtracts the same bezel, preserving concentric corners. The screenshot retains its own aspect ratio. Photos have zero bezel and desktop screens retain their thin edge. Do not put unlike screenshots inside one fixed black aspect-ratio box.
+
+Photolio portrait cover: eyebrow and headline span the grid; brand artwork and lead align in the lower row. Landscape geometry is unchanged. Community carousel uses the remaining flex area with a 48dvh portrait minimum instead of a fixed 340px thumbnail. Large-screen photography should occupy the page, while long text still permits natural continuation.
+
+## Résumé
+
+Current source: `F:\time_slot_files\Yifang Wang_Resume.pdf` (file dated 2026-11-19). Public copy: `/folio-documents/Yifang-Wang-Resume-2026-11-19.pdf`. Both top-bar and About résumé buttons use this file through the PDF reader. Do not fall back to the old DOCX or `/folio-local/resume.pdf`.
+
+## Next round: Archive recommendation (not implemented)
+
+Keep the top navigation Work / Archive / About / Résumé. Make Archive a visual index leading to individual entries, rather than forcing readers through an old PDF with dead hyperlinks. Preserve the four existing groups initially: product communication, conservation stories, technology/public life, launch planning.
+
+Recommended entry structure: a cover image, title/year, exact role and short context; then a curated sequence of photographs, embedded video, article/document pages, and optional original-file download. Build on Photolio's existing image, video, PDF/DOCX and published-space media capabilities. Reuse readers and media resolution, but keep Archive layout and paging independent of the four main cases.
+
+Treat the old portfolio PDF as an inventory/reference document. For each legacy link, record the old URL, the work it identifies, the source file or current replacement, its published Photolio block/asset, and the verified viewer URL. Re-link at the web entry level; PDF hyperlink repair can be an optional later export task. Do not publish guessed replacements or show dead links as live destinations.
+
+Decisions for the next chat: select the works and their order within the four groups; choose each cover and the strongest supporting media; decide public full-text versus excerpts/downloads; decide whether entries should open as dedicated routes or within the existing reader. Recommendation: independent detail routes with shareable URLs and reuse of the existing reader components. Confirm the publishing/API data contract before creating new storage infrastructure.
+
+## Rollback and verification record
+
+Pre-change commit: `388f244`. Source archive and exact pre-change yifang directory: `.local-backups/responsive-20261128/`. Initial unrelated dirty files: README.md, scripts/test-media-and-locale.mjs, src/i18n/index.ts. These belong to separate work.
+
+Never blindly accept all historical layout-lock differences. The lock file contains earlier unaccepted published changes. Review the current task diff separately. Record actual visual checks and limitations below; do not infer full regression coverage from hash checks or a build.
+
+## 2026-11-28 verification status
+
+Implemented: portrait Photolio cover grid; portrait-only community carousel sizing; proportional shared phone bezel and matching inner corner; construction-phone and video-frame thickness; résumé PDF replacement. Build and static diff checks passed. Source PDF and public PDF SHA256 match.
+
+Observed the revised cover at 1080×1920 before final top-alignment adjustment, and the final cover at approximately 390×844. Screenshot: current thread visualizations/photolio-cover-20261128.png. Attempts to switch the preview to 2160×3840 repeatedly caused browser debugger timeouts; recovery to smaller viewports also became unavailable. The five initial baseline measurements were held in the browser session and lost on reset; do not claim a successful before/after comparison.
+
+Incomplete: final 4K portrait and 2K landscape inspection, complete DeviceImage consumer regression, scroll boundary and hover-inversion interaction checks, résumé reader interaction check. Paging and cursor source files are unchanged, but this is not equivalent to interaction verification. Because preserving the current site takes precedence, this iteration has NOT been deployed. Complete these checks before deployment. No true-device/Safari/WeChat claim is made.
+
+For rollback, revert the isolated responsive commit rather than resetting the whole workspace. Keep the three unrelated dirty files listed above. A prior working build has been replaced locally by the new preview; the tracked source archive and yifang directory backup provide the rollback source.
