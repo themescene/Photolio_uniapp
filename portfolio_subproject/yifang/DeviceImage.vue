@@ -10,7 +10,7 @@ function loaded(event:Event){const image=event.target as HTMLImageElement;if(ima
 /* The screenshot supplies its own height. One inset and one clipping surface keep
    all four bezel edges equal, including screenshots with different aspect ratios. */
 .device-image{container-type:inline-size;display:block;box-sizing:border-box;width:100%;}
-.device-image__shell{--device-bezel:clamp(3px,1.5cqw,18px);--device-radius:clamp(9px,7cqw,84px);display:block;padding:var(--device-bezel);border-radius:var(--device-radius);background:#292b29;}
+.device-image__shell{--device-bezel:var(--case-phone-bezel,clamp(3px,1.5cqw,18px));--device-radius:clamp(9px,7cqw,84px);display:block;padding:var(--device-bezel);border-radius:var(--device-radius);background:#292b29;}
 .device-image__glass{display:block;overflow:hidden;border-radius:calc(var(--device-radius) - var(--device-bezel));}
 .device-image img{position:static;inset:auto;display:block;width:100%;height:auto;max-width:none;border:0;border-radius:0;object-fit:unset;}
 .device-image--screen .device-image__shell{--device-bezel:1px;--device-radius:3px;background:#73766f;}

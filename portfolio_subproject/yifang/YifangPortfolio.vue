@@ -8,7 +8,9 @@ import H5AnimatedImage from '@/components/H5AnimatedImage.vue'
 import { fetchSpace } from '../api'
 import { blockContent, contentUrl } from '../reading/content'
 import copy from './copy.json'
-import { affiliations, assets, demoImages, localImages, localDocuments, sampleDocument, sampleVideo, spaceId, portfolioImages, projectImages, type MediaSlot } from './media'
+import { affiliations, assets, demoImages, localImages, sampleDocument, sampleVideo, spaceId, portfolioImages, projectImages, type MediaSlot } from './media'
+import { ARCHIVE_TITLE, RESUME_PDF } from './archive'
+import ArchiveReader from './ArchiveReader.vue'
 import ProjectImage from './ProjectImage.vue'
 import ImageWheel from './ImageWheel.vue'
 import FolioEntrance from './FolioEntrance.vue'
@@ -37,7 +39,8 @@ const entering = ref(!labMode && !new URLSearchParams(location.hash.split('?')[1
 const wheelArriving = ref(false)
 const step = ref(0)
 const media = ref<Record<string, MediaSlot>>({})
-const reading = ref<'resume' | 'archive' | 'sample' | null>(null)
+const reading = ref<'resume' | 'sample' | null>(null)
+const archiveFullscreen = ref(false)
 const video = ref<{ url: string; title: string } | null>(null)
 const openPhotolio = ref(false)
 const cursor = ref<HTMLElement | null>(null)
@@ -53,15 +56,9 @@ const gallery = computed(() => {
   const images = wheelImages.value.map(item => item.url)
   return image.value && !images.includes(image.value) ? [image.value] : images
 })
-const readingSlot = computed(() => {
-  if (reading.value === 'resume') return { url: '/folio-documents/Yifang-Wang-Resume-2026-11-19.pdf' }
-  if (reading.value === 'sample') return { url: sampleDocument }
-  if (!reading.value) return
-  const url = media.value[reading.value]?.url || localDocuments?.[reading.value]
-  return url ? { url } : undefined
-})
-const readingTitle = computed(() => reading.value === 'sample' ? 'Sample PDF' : reading.value === 'resume' ? 'Résumé' : 'Work Collection 2020–2024')
-watch(() => !!(entering.value || reading.value || image.value || video.value || openPhotolio.value), open => {
+const readingUrl = computed(() => reading.value === 'sample' ? sampleDocument : RESUME_PDF)
+const readingTitle = computed(() => reading.value === 'sample' ? 'Sample PDF' : 'Résumé')
+watch(() => !!(entering.value || reading.value || image.value || video.value || openPhotolio.value || archiveFullscreen.value), open => {
   pause(open)
   if (open) hideCursor()
 }, { immediate: true })
@@ -238,7 +235,7 @@ onUnmounted(() => {
             <template v-else>{{ organization.name }}</template>
           </strong>
         </div>
-      <PageActions :actions="[{ target: copy.projects[i + 1]?.id || 'archive', title: copy.projects[i + 1]?.name || 'Selected media & communication', eyebrow: 'Continue', arrow: '↘' }]" @navigate="jump" />
+      <PageActions :actions="[{ target: copy.projects[i + 1]?.id || 'archive', title: copy.projects[i + 1]?.name || ARCHIVE_TITLE, eyebrow: 'Continue', arrow: '↘' }]" @navigate="jump" />
       </div>
     </article>
 
@@ -269,20 +266,7 @@ onUnmounted(() => {
       </div>
     </section>
     <DesignLab v-if="labMode" @navigate="labNavigate" />
-    <section v-if="!labMode" id="archive" tabindex="-1" class="folio-archive folio-pad folio-page" data-label="Archive">
-      <div class="folio-eyebrow"><span>05 / Archive</span><span>2020 — 2024</span></div>
-      <h2>Selected media and communication</h2><p>{{ copy.archiveLead }}</p>
-      <div class="folio-archive__entries">
-        <details v-for="(item, i) in copy.archive" :key="item.title">
-          <summary class="folio-archive__row">
-            <span class="folio-archive__ink"><span class="folio-code">0{{ i + 1 }}</span>{{ item.title }}<span class="folio-archive__toggle" aria-hidden="true"></span></span>
-            <span class="folio-archive__reveal" aria-hidden="true"><img :src="localImages[12 + i] || projectCover(copy.projects[i].id)" alt="" loading="lazy" /></span>
-          </summary>
-          <p>{{ item.body }}</p>
-        </details>
-      </div>
-      <component :is="'button'" type="button" class="folio-outline" @click="reading = 'archive'">Work Collection 2020–2024 <span aria-hidden="true">↗</span></component>
-    </section>
+    <ArchiveReader v-if="!labMode" v-model:fullscreen="archiveFullscreen" />
 
     <section v-if="!labMode" id="about" tabindex="-1" class="folio-about folio-pad folio-page" data-label="About">
       <div class="folio-eyebrow"><span>06 / About</span><span>Yifang Wang</span></div>
@@ -290,15 +274,13 @@ onUnmounted(() => {
       <div><p v-for="p in copy.about" :key="p">{{ p }}</p><component :is="'button'" type="button" class="folio-outline" @click="reading = 'resume'">Open résumé <span aria-hidden="true">↗</span></component></div>
       <footer><span>{{ copy.credit }}</span><component :is="'button'" type="button" @click="jump('top')">Back to top ↑</component></footer>
     </section>
-    <div v-show="!activeLabel.endsWith(' / Details') && activeLabel !== 'Study 07 / Cut'" class="folio-chapter" aria-hidden="true">{{ activeLabel }}</div>
 
     <Transition name="folio-dialog">
       <SpaceDialog v-if="reading" :class="{ 'folio-fullscreen-dialog': reading === 'sample' }" :title="readingTitle" reader @close="reading = null">
-        <DocumentPreview v-if="readingSlot" :src="readingSlot.url" kind="pdf" :title="readingTitle" @escape="reading = null" />
-        <p v-else class="folio-document-empty">{{ reading === 'resume' ? 'The résumé PDF has not been added to this preview.' : 'The original PDF will be available here when its public file is connected.' }}</p>
-        <template v-if="readingSlot" #footer>
-          <a v-if="reading === 'sample'" :href="readingSlot.url" download>Download sample PDF ↓</a>
-          <a v-else :href="readingSlot.url" target="_blank" rel="noopener noreferrer">{{ reading === 'resume' ? 'Download résumé · PDF ↗' : 'Open original PDF ↗' }}</a>
+        <DocumentPreview :src="readingUrl" kind="pdf" :title="readingTitle" @escape="reading = null" />
+        <template #footer>
+          <a v-if="reading === 'sample'" :href="readingUrl" download>Download sample PDF ↓</a>
+          <a v-else :href="readingUrl" target="_blank" rel="noopener noreferrer">Download résumé · PDF ↗</a>
         </template>
       </SpaceDialog>
     </Transition>

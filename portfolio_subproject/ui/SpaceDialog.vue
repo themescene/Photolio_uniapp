@@ -3,7 +3,7 @@ import { usePreviewText } from "@/i18n"
 import { onMounted, onUnmounted, ref } from 'vue'
 import SpaceButton from './SpaceButton.vue'
 const uiText = usePreviewText()
-const props = defineProps<{ title: string; wide?: boolean; reader?: boolean; busy?: boolean }>()
+const props = defineProps<{ title: string; wide?: boolean; reader?: boolean; busy?: boolean; closeLabel?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const panel = ref<HTMLElement | null>(null)
 let previousFocus: Element | null = null
@@ -13,7 +13,8 @@ function key(event: KeyboardEvent) {
   if (dialogs.item(dialogs.length - 1) !== panel.value) return
   if (event.key === 'Escape') { event.preventDefault(); if (!props.busy) emit('close'); return }
   if (event.key !== 'Tab' || !panel.value) return
-  const controls = [...panel.value.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]')].filter(node => node.getClientRects().length)
+  const controls = [...panel.value.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]')]
+    .filter(node => node.tabIndex >= 0 && !node.matches(':disabled') && node.getClientRects().length && getComputedStyle(node).visibility === 'visible')
   const first = controls[0], last = controls[controls.length - 1]
   if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.value)) { event.preventDefault(); last?.focus() }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
@@ -32,7 +33,7 @@ onUnmounted(() => {
 <template>
   <div class="ps-dialog-mask" @click.self="!busy && emit('close')">
     <section ref="panel" class="ps-dialog" :class="{ 'ps-dialog--wide': wide, 'ps-dialog--reader': reader }" tabindex="-1" role="dialog" aria-modal="true" :aria-label="title">
-      <header class="ps-dialog__header"><h2>{{ title }}</h2><SpaceButton :disabled="busy" variant="quiet" :aria-label='uiText("关闭对话框")' @click="emit('close')">{{ uiText("关闭") }}</SpaceButton></header>
+      <header class="ps-dialog__header"><h2>{{ title }}</h2><SpaceButton :disabled="busy" variant="quiet" :aria-label='closeLabel || uiText("关闭对话框")' @click="emit('close')">{{ closeLabel || uiText("关闭") }}</SpaceButton></header>
       <div class="ps-dialog__body"><slot /></div>
       <footer v-if="$slots.footer" class="ps-dialog__footer"><slot name="footer" /></footer>
     </section>

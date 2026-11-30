@@ -8,6 +8,8 @@
 - 个人作品集：portfolio_subproject/yifang/，当前入口为 /#/pages/yifang-wang。
 - 服务端：独立仓库 [castlewowohead/annualreport](https://github.com/castlewowohead/annualreport)。
 
+微信小程序首次打开默认显示中文，H5 应用首次打开跟随浏览器的首选语言。手动切换语言后，下次打开会沿用已保存的选择。
+
 ## 本地开发
 
 需要 Node.js 和 npm。安装依赖后可运行 H5 开发环境：

@@ -13,9 +13,12 @@ function initialLocale(): Locale {
     // #endif
     const stored = uni.getStorageSync('photolio_language')
     if (stored === 'zh' || stored === 'en') return stored
+    // #ifndef MP-WEIXIN
     const language = uni.getSystemInfoSync().language || 'zh'
     return /^zh/i.test(language) ? 'zh' : 'en'
-  } catch { return 'zh' }
+    // #endif
+  } catch {}
+  return 'zh'
 }
 export const locale = ref<Locale>(initialLocale())
 export function setLocale(value: Locale) {

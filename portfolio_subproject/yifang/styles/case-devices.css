@@ -1,0 +1,4 @@
+.folio-case:is(.folio-case--photolio,.folio-case--miaozhuang) {
+  /* Match the case bezels at desktop sizes and limit the inset on narrow devices. */
+  --case-phone-bezel:clamp(2.4px,min(.56vw,4cqw),14.4px);
+}

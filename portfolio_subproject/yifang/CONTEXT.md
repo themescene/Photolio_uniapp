@@ -56,3 +56,15 @@ Observed the revised cover at 1080×1920 before final top-alignment adjustment, 
 Incomplete: final 4K portrait and 2K landscape inspection, complete DeviceImage consumer regression, scroll boundary and hover-inversion interaction checks, résumé reader interaction check. Paging and cursor source files are unchanged, but this is not equivalent to interaction verification. Because preserving the current site takes precedence, this iteration has NOT been deployed. Complete these checks before deployment. No true-device/Safari/WeChat claim is made.
 
 For rollback, revert the isolated responsive commit rather than resetting the whole workspace. Keep the three unrelated dirty files listed above. A prior working build has been replaced locally by the new preview; the tracked source archive and yifang directory backup provide the rollback source.
+
+## 2026-11-30 video and feature-page update
+
+Current local workspace includes uncommitted ArchiveCollection/ArchiveReader, LaptopFrame and other device/reader changes from another round. Preserve them. This round's exact starting yifang directory is `.local-backups/media-20261130/yifang`; incremental patch is `.local-backups/media-20261130/changes.patch`. No deployment or commit was performed for this round because a full build contains that separate unpublished work.
+
+- MiaoFeatures uses the existing `folio-theme` structure. Six added features now continue as 02.04–02.09; remove the separate 01/06 counter, category subtitle and header line.
+- XiedaoFeatures uses the same heading/body/media hierarchy. 03.01 revision.mp4, 03.02 unchanged x2.png, 03.03 relationships.mp4, new 03.04 plot-structure.mp4. Model exploration is 03.05. New copy describes LOCK, three-act, 起承转合 and outline stages, without adding unverified outcomes.
+- XiedaoVideo and useVisibleVideo own native media playback: muted/loop, play when at least 25% visible, pause offscreen or when document hidden. Respect reduced motion. Manual play/pause is available. The shared viewport playback service skips these owned videos.
+- BIG uses the same visibility hook; native controls stay enabled so viewers can seek and unmute. Labels are 04.01 and 04.02 with no repeated category subtitle/header line. Its existing LaptopFrame remains.
+- Removed the `.folio-chapter` DOM overlay from YifangPortfolio. Do not reinstate the bottom-right black label. Paging and cursor logic were untouched.
+
+Verification: H5 build and asset copy passed. Browser local http://127.0.0.1:18765: observed all three Xiedao videos playing with loop, revision/plot offscreen pause, BIG playing with controls/muted/loop; style image remains x2.png; six Miao codes are 02.04–02.09; overlay count zero. Desktop viewed revision/plot/Miao02.04/BIG; 390×844 viewed plot and forward scrolling, no horizontal overflow. No true-device/Safari/WeChat claim. Native BIG controls enabled; an actual seek drag was not exercised. Screenshot: thread visualizations/xiedao-plot-20261130.png. Ports 7844/7845 were denied by Windows; local server uses 18765.

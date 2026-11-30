@@ -11,18 +11,8 @@ const pages = [
 ]
 </script>
 <template>
- <section v-for="(page,i) in pages" :id="'miaozer-feature-'+(i+1)" :key="page.title" class="miao-feature folio-pad folio-page" :data-label="'MIAOZER / '+page.title">
-  <div class="miao-feature__copy"><div class="miao-feature__meta"><span>02 / MIAOZER</span><span>{{page.label}}</span></div><h3>{{page.title}}</h3><p>{{page.text}}</p><span class="miao-feature__number">0{{i+1}} / 06</span></div>
+ <section v-for="(page,i) in pages" :id="'miaozer-feature-'+(i+1)" :key="page.title" class="miao-feature folio-theme folio-pad folio-page" :class="{'folio-theme--dark':i%2===0}" :data-label="'MIAOZER / '+page.title">
+  <div class="folio-theme__copy"><div class="folio-theme__heading"><span class="folio-code">02.{{String(i+4).padStart(2,'0')}}</span><h3>{{page.title}}</h3></div><div class="folio-theme__text"><p>{{page.text}}</p></div></div>
   <MiaoPhones :screens="page.screens" @image="emit('image',$event)" />
  </section>
 </template>
-<style scoped>
-.miao-feature {display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); align-items:center; gap:clamp(28px,5vw,90px); padding-block:clamp(30px,5vh,65px); background:#f7eee3; color:#342216; border-top:1px solid #bfa797;}
-.miao-feature:nth-of-type(even){background:#3b2115;color:#ffe4cf;}
-.miao-feature__copy {align-self:stretch; display:flex; flex-direction:column; justify-content:center;}
-.miao-feature__meta {display:flex; justify-content:space-between; gap:20px; border-top:1px solid currentColor; padding-top:10px; font:11px/1.4 'Courier New',monospace; text-transform:uppercase;}
-.miao-feature h3 {font-size:clamp(30px,4.8vw,70px); line-height:1.02; letter-spacing:-.04em; margin:clamp(25px,5vh,65px) 0 24px;}
-.miao-feature p {font-size:clamp(16px,1.5vw,21px); max-width:48ch;}
-.miao-feature__number {margin-top:clamp(30px,7vh,90px); font:11px 'Courier New',monospace;}
-@media(orientation:portrait) {.miao-feature {grid-template-columns:1fr; align-content:start; gap:28px; padding-block:34px;} .miao-feature h3 {font-size:clamp(30px,8vw,60px); margin:24px 0 16px;} .miao-feature__number {margin-top:22px;} }
-</style>

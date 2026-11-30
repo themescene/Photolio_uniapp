@@ -6,15 +6,24 @@ import SpaceButton from '../ui/SpaceButton.vue'
 import { DOCX_FRAME, readDocx, type DocumentKind } from './documents'
 
 const t = usePreviewText()
-const props = defineProps<{ src: string; kind: DocumentKind; title: string; cover?: boolean }>()
+const props = withDefaults(defineProps<{
+  src: string
+  kind: DocumentKind
+  title: string
+  cover?: boolean
+  lazy?: boolean
+  fitPage?: boolean
+  zoomable?: boolean
+}>(), { zoomable: true })
 const emit = defineEmits<{ escape: [] }>()
+const page = defineModel<number>('page', { default: 1 })
 const root = ref<HTMLElement | null>(null)
+const surface = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const frame = ref<HTMLIFrameElement | null>(null)
-const visible = ref(!props.cover)
+const visible = ref(!props.cover && !props.lazy)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const attempt = ref(0)
-const page = ref(1)
 const zoom = ref(1)
 const frameHeight = ref(360)
 const document = shallowRef<PDFDocumentProxy>()
@@ -23,15 +32,16 @@ let resize: ResizeObserver | undefined
 let render: RenderTask | undefined
 let documentFrameRun = 0
 const width = ref(0)
+const surfaceHeight = ref(0)
 
 onMounted(() => {
-  if (root.value && props.cover && typeof IntersectionObserver !== 'undefined') {
+  if (root.value && (props.cover || props.lazy) && typeof IntersectionObserver !== 'undefined') {
     observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
         visible.value = true
         observer?.disconnect()
       }
-    })
+    }, { rootMargin: props.lazy ? '180px' : '0px' })
     observer.observe(root.value)
   } else visible.value = true
   if (root.value && typeof ResizeObserver !== 'undefined') {
@@ -41,9 +51,18 @@ onMounted(() => {
 })
 onUnmounted(() => { observer?.disconnect(); resize?.disconnect() })
 
-watch([visible, () => props.src, () => props.kind, attempt], async ([show, src, kind], _, cleanup) => {
+watch(surface, (element, _, cleanup) => {
+  if (!props.fitPage || !element) return
+  surfaceHeight.value = element.clientHeight
+  if (typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(([entry]) => { surfaceHeight.value = Math.floor(entry.contentRect.height) })
+  observer.observe(element)
+  cleanup(() => observer.disconnect())
+}, { flush: 'post' })
+
+watch([visible, () => props.src, () => props.kind, attempt], async ([show, src, kind], previous, cleanup) => {
   document.value = undefined
-  page.value = 1
+  if (previous.length && (previous[1] !== src || previous[2] !== kind)) page.value = 1
   state.value = 'loading'
   if (!show || kind !== 'pdf') return
   let disposed = false
@@ -58,14 +77,17 @@ watch([visible, () => props.src, () => props.kind, attempt], async ([show, src, 
     if (disposed) return
     task = openPdf(src)
     const result = await task.promise
-    if (!disposed) document.value = result
+    if (!disposed) {
+      if (page.value > result.numPages) page.value = result.numPages
+      document.value = result
+    }
   } catch {
     if (!disposed) state.value = 'error'
   }
 }, { immediate: true })
 
-watch([document, page, zoom, width, canvas], async ([pdf, number, magnification, available, surface], _, cleanup) => {
-  if (!pdf || !surface || !available) return
+watch([document, page, zoom, width, surfaceHeight, canvas], async ([pdf, number, magnification, available, height, drawing], _, cleanup) => {
+  if (!pdf || !drawing || !available || (props.fitPage && !height)) return
   let disposed = false
   let task: RenderTask | undefined
   cleanup(() => { disposed = true; task?.cancel() })
@@ -74,15 +96,16 @@ watch([document, page, zoom, width, canvas], async ([pdf, number, magnification,
     const pdfPage = await pdf.getPage(number)
     if (disposed) return
     const base = pdfPage.getViewport({ scale: 1 })
-    const cssWidth = Math.min(available, props.cover ? 240 : 920) * (props.cover ? 1 : magnification)
+    const fitWidth = props.fitPage ? height * base.width / base.height : props.cover ? 240 : 920
+    const cssWidth = Math.min(available, fitWidth) * (props.cover ? 1 : magnification)
     const scale = cssWidth / base.width
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(base.width, base.height) / scale)
     const viewport = pdfPage.getViewport({ scale: scale * pixelRatio })
-    surface.width = Math.ceil(viewport.width)
-    surface.height = Math.ceil(viewport.height)
-    surface.style.width = `${cssWidth}px`
-    surface.style.height = `${base.height * scale}px`
-    task = pdfPage.render({ canvas: surface, viewport })
+    drawing.width = Math.ceil(viewport.width)
+    drawing.height = Math.ceil(viewport.height)
+    drawing.style.width = `${cssWidth}px`
+    drawing.style.height = `${base.height * scale}px`
+    task = pdfPage.render({ canvas: drawing, viewport })
     render = task
     await task.promise
     if (!disposed) {
@@ -142,21 +165,24 @@ watch(frame, (element, _, cleanup) => {
 </script>
 
 <template>
-  <div ref="root" class="document-preview" :class="{ 'document-preview--cover': cover }" :data-preview-state="state" :aria-busy="visible && state === 'loading'">
+  <div ref="root" class="document-preview" :class="{ 'document-preview--cover': cover, 'document-preview--fit': fitPage }" :data-preview-state="state" :aria-busy="visible && state === 'loading'">
     <div v-if="!cover && kind === 'pdf' && document" class="document-preview__controls">
       <SpaceButton :disabled="page <= 1" @click="page--">{{ t('上一页') }}</SpaceButton>
       <span aria-live="polite">{{ page }} / {{ document.numPages }}</span>
       <SpaceButton :disabled="page >= document.numPages" @click="page++">{{ t('下一页') }}</SpaceButton>
-      <SpaceButton :disabled="zoom <= 1" @click="zoom -= 0.25">{{ t('缩小') }}</SpaceButton>
-      <SpaceButton :disabled="zoom >= 2" @click="zoom += 0.25">{{ t('放大') }}</SpaceButton>
+      <SpaceButton v-if="zoomable" :disabled="zoom <= 1" @click="zoom -= 0.25">{{ t('缩小') }}</SpaceButton>
+      <SpaceButton v-if="zoomable" :disabled="zoom >= 2" @click="zoom += 0.25">{{ t('放大') }}</SpaceButton>
     </div>
     <p v-if="visible && state === 'loading'" class="document-preview__status" role="status">{{ t('正在加载预览…') }}</p>
     <div v-if="visible && state === 'error'" class="document-preview__status" role="status">
       {{ t('暂时无法预览此文件') }}
       <SpaceButton v-if="!cover" @click="attempt++">{{ t('重试') }}</SpaceButton>
     </div>
-    <div v-if="visible && kind === 'pdf'" v-show="state === 'ready'" class="document-preview__surface">
-      <component :is="'canvas'" ref="canvas" role="img" :aria-label="`${title} · ${page}`" />
+    <div v-if="visible && kind === 'pdf'" v-show="fitPage || state === 'ready'" ref="surface" class="document-preview__surface" :tabindex="fitPage && zoom > 1 && state === 'ready' ? 0 : undefined">
+      <div class="document-preview__page" :class="{ 'document-preview__page--pending': state !== 'ready' }">
+        <component :is="'canvas'" ref="canvas" class="document-preview__canvas" role="img" :aria-label="`${title} · ${page}`" />
+        <div v-if="state === 'ready' && $slots['page-overlay']" class="document-preview__overlay"><slot name="page-overlay" :page="page" /></div>
+      </div>
     </div>
     <iframe v-if="visible && kind === 'docx'" v-show="state === 'ready'" :key="src + attempt" ref="frame"
       :title="title" :style="{ height: cover ? '100%' : frameHeight + 'px' }"
@@ -169,9 +195,18 @@ watch(frame, (element, _, cleanup) => {
 .document-preview__controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px; }
 .document-preview__status { display: grid; place-items: center; gap: 8px; margin: 0; padding: 20px 8px; color: var(--space-muted); text-align: center; }
 .document-preview__surface { overflow: auto; text-align: center; }
-.document-preview__surface canvas { display: inline-block; vertical-align: top; background: var(--space-card); }
+.document-preview__page { position:relative; width:max-content; margin-inline:auto; }
+.document-preview__page--pending { visibility:hidden; }
+.document-preview__canvas { display:block; background:var(--space-card); }
+.document-preview__overlay { position:absolute; inset:0; pointer-events:none; }
+.document-preview--fit { position:relative; display:flex; flex-direction:column; height:100%; min-height:0; }
+.document-preview--fit .document-preview__controls { flex:none; }
+.document-preview--fit .document-preview__surface { display:flex; flex-direction:column; flex:1; min-height:0; }
+.document-preview--fit .document-preview__page { flex:none; margin-block:auto; }
+.document-preview--fit .document-preview__status { position:absolute; inset:50% 0 auto; z-index:1; transform:translateY(-50%); }
 .document-preview iframe { display: block; width: 100%; border: 0; background: var(--space-card); }
 .document-preview--cover { position: relative; height: 100%; overflow: hidden; pointer-events: none; }
 .document-preview--cover .document-preview__surface { display: grid; height: 100%; place-items: center; overflow: hidden; padding: 12px; }
-.document-preview--cover canvas { width: 100% !important; height: 100% !important; min-height: 0; object-fit: contain; background: transparent; }
+.document-preview--cover .document-preview__page { width:100%; height:100%; min-height:0; }
+.document-preview--cover .document-preview__canvas { width:100% !important; height:100% !important; min-height:0; object-fit:contain; background:transparent; }
 </style>

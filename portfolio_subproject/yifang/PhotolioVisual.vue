@@ -13,7 +13,7 @@ const active = ref(false)
       <img :src="'/folio-photolio/product.png'" alt="Photolio's open ring-bound memory book" />
       <span>THE OBJECT / NFC KEEPSAKE</span>
     </component>
-    <a class="construction-phone" data-folio-cursor="dot" href="/#/pages/index/index" target="_blank" rel="noopener" aria-label="Open the Photolio web app"><img :src="'/folio-photolio/future-p1.jpg'" alt="Photolio home screen with personal memory collections" /></a>
+    <a class="construction-phone" data-folio-cursor="dot" href="/#/pages/index/index" target="_blank" rel="noopener" aria-label="Open the Photolio web app"><span class="construction-phone__frame"><img :src="'/folio-photolio/future-p1.jpg'" alt="Photolio home screen with personal memory collections" /></span></a>
     <component :is="'button'" type="button" class="construction-banner" @click="$emit('navigate','photolio-theme-1')"><span class="construction-light"></span> A keepsake opens a living collection <span aria-hidden="true">↗</span></component>
     <p class="construction-foot">A physical home for photographs, voices &amp; shared stories.</p>
   </div>
@@ -39,8 +39,9 @@ const active = ref(false)
 .construction-object img { width:100%; height:90%; object-fit:contain; filter:drop-shadow(0 15px 12px #4c382526); transition:transform .65s cubic-bezier(.2,.7,.2,1); }
 .construction-object span { font:10px/1.5 'Courier New',monospace; letter-spacing:.12em; padding-top:12px; }
 .is-active .construction-object img { transform:rotate(-7deg) scale(1.09); }
-.construction-phone { position:absolute; top:10%; right:10%; height:68%; max-width:29%; aspect-ratio: .46; border:clamp(5px,.65vw,20px) solid #302921; border-radius:clamp(20px,3vw,42px); background:#302921; box-shadow:0 18px 30px #3f2f2426,inset 0 0 0 1px #a49886; overflow:hidden; z-index:3; transform:rotate(8deg); transition:transform .65s; }
-.construction-phone img { width:100%; height:100%; object-fit:cover; display:block; }
+.construction-phone { --construction-radius:clamp(20px,3vw,42px); container-type:inline-size; position:absolute; top:10%; right:10%; height:68%; max-width:29%; aspect-ratio:.46; border-radius:var(--construction-radius); background:#302921; box-shadow:0 18px 30px #3f2f2426,inset 0 0 0 1px #a49886; z-index:3; transform:rotate(8deg); transition:transform .65s; }
+.construction-phone__frame { display:block; width:100%; height:100%; padding:var(--case-phone-bezel); }
+.construction-phone img { width:100%; height:100%; object-fit:cover; display:block; border-radius:calc(var(--construction-radius) - var(--case-phone-bezel)); }
 .construction-phone:hover { transform:rotate(3deg) scale(1.03); }
 .folio-site .photolio-construction .construction-banner { position:absolute; right:5%; bottom:9%; max-width:56%; padding:12px 16px; background:#e9cda0; border:1px solid #a38458; display:flex; align-items:center; gap:12px; font:12px/1.4 'Courier New',monospace; z-index:4; transition:box-shadow .4s,background .4s; }
 .construction-light { width:7px; height:7px; border-radius:50%; background:#9a6c29; flex-shrink:0; }
@@ -50,7 +51,7 @@ const active = ref(false)
 @media (orientation:portrait) {
  .construction-title { top:12%; font-size:clamp(40px,13vw,95px); }
  .construction-meta { max-width:80%; }
- .construction-phone { top:36%; right:9%; height:42%; max-width:37%; border-width:clamp(5px,.65vw,20px); transform:rotate(7deg); }
+ .construction-phone { top:36%; right:9%; height:42%; max-width:37%; transform:rotate(7deg); }
  .folio-site .construction-object { top:39%; left:2%; width:51%; height:31%; }
  .construction-object span { max-width:85%; font-size:8px; text-align:center; }
  .construction-body { inset-block-start:31%; }

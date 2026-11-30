@@ -37,7 +37,7 @@ onUnmounted(()=>{observer?.disconnect();clearInterval(timer);document.removeEven
 <template>
  <div ref="root" class="photolio-media" :class="'photolio-media--'+section" data-reveal>
   <template v-if="section===0">
-   <div class="tap-video"><component :is="'video'" ref="player" class="tap-video__screen" data-playback-owner="component" :src="'/folio-photolio/tap-demo.mp4'" muted loop playsinline preload="metadata" @play="playing=true" @pause="playing=false" /></div>
+   <div class="tap-video"><div class="tap-video__frame"><component :is="'video'" ref="player" class="tap-video__screen" data-playback-owner="component" :src="'/folio-photolio/tap-demo.mp4'" muted loop playsinline preload="metadata" @play="playing=true" @pause="playing=false" /></div></div>
    <component :is="'button'" type="button" class="photolio-media-control" @click="toggleVideo">{{playing?'Pause film':'Play film'}} <span aria-hidden="true">↗</span></component>
   </template>
   <template v-else-if="section===1">
@@ -57,8 +57,9 @@ onUnmounted(()=>{observer?.disconnect();clearInterval(timer);document.removeEven
 .photolio-media { position:relative; min-width:0; height:100%; min-height:280px; display:flex; flex-direction:column; justify-content:center; overflow:hidden; }
 .photolio-media.is-revealed { animation:photolio-arrive .75s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes photolio-arrive { from {transform:scale(.95);opacity:.55} to {transform:scale(1);opacity:1} }
-.tap-video { --tap-bezel:clamp(3px,.7vw,18px);--tap-radius:clamp(18px,3vw,84px); width:min(100%, calc((var(--folio-view) - 75px) * .5625 + 6px)); flex-shrink:0; margin-inline:auto; padding:var(--tap-bezel); border:0; border-radius:var(--tap-radius); background:#292b29; box-shadow:none; }
-.tap-video__screen { display:block; width:100%; height:auto; aspect-ratio:9/16; object-fit:contain; border-radius:calc(var(--tap-radius) - var(--tap-bezel)); background:#201c18; }
+.tap-video { container-type:inline-size; width:min(100%, calc((var(--folio-view) - 75px) * .5625 + 6px)); flex-shrink:0; margin-inline:auto; }
+.tap-video__frame { --tap-radius:clamp(18px,3vw,84px); padding:var(--case-phone-bezel); border-radius:var(--tap-radius); background:#292b29; }
+.tap-video__screen { display:block; width:100%; height:auto; aspect-ratio:9/16; object-fit:contain; border-radius:calc(var(--tap-radius) - var(--case-phone-bezel)); background:#201c18; }
 .folio-site .photolio-media-control { align-self:center; display:flex;gap:32px; font:11px 'Courier New',monospace;padding:15px; }
 .photolio-photo { position:relative; flex:1; min-height:300px; width:100%; }
 .photolio-photo img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s; }
