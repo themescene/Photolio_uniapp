@@ -68,3 +68,11 @@ Current local workspace includes uncommitted ArchiveCollection/ArchiveReader, La
 - Removed the `.folio-chapter` DOM overlay from YifangPortfolio. Do not reinstate the bottom-right black label. Paging and cursor logic were untouched.
 
 Verification: H5 build and asset copy passed. Browser local http://127.0.0.1:18765: observed all three Xiedao videos playing with loop, revision/plot offscreen pause, BIG playing with controls/muted/loop; style image remains x2.png; six Miao codes are 02.04–02.09; overlay count zero. Desktop viewed revision/plot/Miao02.04/BIG; 390×844 viewed plot and forward scrolling, no horizontal overflow. No true-device/Safari/WeChat claim. Native BIG controls enabled; an actual seek drag was not exercised. Screenshot: thread visualizations/xiedao-plot-20261130.png. Ports 7844/7845 were denied by Windows; local server uses 18765.
+
+## 2026-11-30 latest workspace deployed
+
+User explicitly requested deployment via ssh hz, including the latest workspace changes. Frontend source commit 22a493f on codex/portfolio-responsive-20261128. Built H5 and copied assets, deployed to /var/www/photolio-h5 with no deletion of old resources and no folio-local replacement. Backup: /var/backups/photolio/20261130-latest/before.tar.gz. Release archive, manifest.sha256 and stage/live verification logs are in the same directory. All 491 released files matched SHA256; nginx and backend active. No backend or legacy frontend deployment was needed.
+
+Online browser verified plot structure video readyState 4, time advancing to 7.88 seconds; MIAOZER codes 02.04–02.09 and absence of .folio-chapter confirmed. MP4 HEAD200 and Range206 passed. Screenshot: deployed-20261130.png in current thread visualizations. This supersedes the earlier note that the Nov30 updates were local-only.
+
+Rollback entry: extract ./index.html from the before.tar.gz backup to /var/www/photolio-h5/index.html.next and atomically rename to index.html. Old assets are retained.
