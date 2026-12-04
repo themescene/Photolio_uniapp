@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t as uiText } from "@/i18n";
+import { t as uiText, locale } from "@/i18n";
 /**
  * 登录页。
  *
@@ -10,7 +10,7 @@ import { t as uiText } from "@/i18n";
  * - 平台分支用条件编译；按钮 UI 复用统一样式（暂时直接写在本页内，后续抽到 AppButton）
  * - 错误显示用 uni.showToast，不阻塞流程
  */
-import { ref, computed } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useAuthStore } from "@/stores/auth";
 import * as authApi from "@/api/auth";
 import { ApiError } from "@/api/request";
@@ -70,6 +70,53 @@ const phoneNumber = ref("");
 const phoneCode = ref("");
 const phoneSending = ref(false);
 const phoneCooldown = ref(0);
+const emailAvailable = ref(false);
+const showEmail = ref(false);
+const emailAddress = ref("");
+const emailCode = ref("");
+const emailSending = ref(false);
+const emailCooldown = ref(0);
+let emailTimer: ReturnType<typeof setInterval> | undefined;
+onMounted(async () => {
+  // #ifdef H5
+  try { emailAvailable.value = (await authApi.loginMethods()).email; } catch { /* fail closed */ }
+  // #endif
+});
+onUnmounted(() => { if (emailTimer) clearInterval(emailTimer); });
+
+async function onSendEmailCode() {
+  if (emailSending.value || emailCooldown.value > 0 || loading.value) return;
+  if (!requireAgreement()) return;
+  if (!emailAddress.value.trim().includes("@")) {
+    uni.showToast({ title: "请输入有效邮箱地址", icon: "none" });
+    return;
+  }
+  emailSending.value = true;
+  try {
+    const response = await authApi.sendEmailCode(emailAddress.value.trim(), locale.value);
+    emailCooldown.value = response.cooldown_seconds;
+    if (emailTimer) clearInterval(emailTimer);
+    emailTimer = setInterval(() => {
+      emailCooldown.value = Math.max(0, emailCooldown.value - 1);
+      if (!emailCooldown.value && emailTimer) clearInterval(emailTimer);
+    }, 1000);
+    uni.showToast({ title: "验证码已发送，请检查收件箱及垃圾邮件", icon: "none" });
+  } catch (e) { showError(e, "发送验证码失败"); }
+  finally { emailSending.value = false; }
+}
+
+async function onEmailLogin() {
+  if (loading.value || !requireAgreement()) return;
+  if (!emailAddress.value.trim() || !/^\d{6}$/.test(emailCode.value)) {
+    uni.showToast({ title: "请填写邮箱和 6 位验证码", icon: "none" });
+    return;
+  }
+  loading.value = true;
+  try {
+    await auth.loginWithEmail(emailAddress.value.trim(), emailCode.value);
+    goHomeAfterLogin();
+  } catch (e) { loading.value = false; showError(e, "登录失败"); }
+}
 
 // 审核要求：用户必须**主动勾选**才能同意《用户协议》《隐私协议》——不能默认同意/默认勾选。
 // 之前的实现写的是「登录即表示同意」（隐式同意）被驳回。这里默认 false，未勾选阻止登录入口。
@@ -355,10 +402,29 @@ function uniLogin(): Promise<{ code: string }> {
       <view class="divider"><text>{{ uiText("或") }}</text></view>
 
       <!-- 2026-07-24 hotfix12f：手机号登录（首次登录送 1GB 空间） -->
-      <view v-if="!showPhone" class="link" @click="showPhone = true">
+      <!-- #ifdef H5 -->
+      <view v-if="emailAvailable && !showEmail && !showPhone && !showLegacy" class="link" @click="showEmail = true">
+        <text>{{ uiText("邮箱验证码登录") }}</text>
+      </view>
+      <view v-if="showEmail" class="phone-form email-form">
+        <text class="legacy-mode-label">{{ uiText("邮箱验证码登录") }}</text>
+        <input v-model="emailAddress" class="input" type="text" maxlength="254"
+          placeholder="you@example.com" :disabled="loading || emailSending || emailCooldown > 0" />
+        <view class="phone-code-row">
+          <input v-model="emailCode" class="input input-code" type="number" maxlength="6"
+            :placeholder='uiText("6 位验证码")' :disabled="loading" />
+          <button class="btn btn-ghost btn-code" :disabled="emailSending || emailCooldown > 0 || loading"
+            @click="onSendEmailCode">{{ emailCooldown > 0 ? `${emailCooldown}s` : uiText(emailSending ? "发送中…" : "获取验证码") }}</button>
+        </view>
+        <text class="email-hint">{{ uiText("验证码 5 分钟内有效。首次登录将自动创建账号。") }}</text>
+        <button class="btn btn-primary" :disabled="loading || emailSending" @click="onEmailLogin">{{ uiText("登录") }}</button>
+        <view class="link link-mute" @click="showEmail = false"><text>{{ uiText("返回") }}</text></view>
+      </view>
+      <!-- #endif -->
+      <view v-if="!showPhone && !showEmail" class="link" @click="showPhone = true">
         <text>{{ uiText("手机号验证码登录 · 送 1GB 空间") }}</text>
       </view>
-      <view v-else class="phone-form">
+      <view v-if="showPhone" class="phone-form">
         <text class="legacy-mode-label">{{ uiText("手机号验证码登录") }}</text>
         <view class="phone-number-row"><text class="phone-country-code">+86</text><input
           v-model="phoneNumber"
@@ -396,7 +462,7 @@ function uniLogin(): Promise<{ code: string }> {
         </view>
       </view>
 
-      <view v-if="!showLegacy && !showPhone" class="link" @click="legacyMode = 'login'; showLegacy = true">
+      <view v-if="!showLegacy && !showPhone && !showEmail" class="link" @click="legacyMode = 'login'; showLegacy = true">
         <text>{{ uiText("使用旧画匣子账号登录 / 找回旧数据") }}</text>
       </view>
 
@@ -667,6 +733,7 @@ function uniLogin(): Promise<{ code: string }> {
 }
 
 .phone-number-row {display:flex;align-items:center;gap:10px;min-width:0;}
+.email-hint {font-size:12px;line-height:1.5;color:t.$color-text-soft;}
 .phone-country-code {flex:none;white-space:nowrap;font-size:14px;}
 .phone-number-row .input {flex:1;min-width:0;}
 .phone-code-row .input-code {min-width:0;width:0;}

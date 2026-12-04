@@ -4,6 +4,22 @@
 import { request, uploadFile } from './request'
 import type { AuthSuccess, CurrentUser } from '@/types'
 
+export function loginMethods() {
+  return request<{ email: boolean }>({ method: 'GET', path: '/auth/login-methods', requireAuth: false })
+}
+
+export function sendEmailCode(email: string, locale: 'zh' | 'en') {
+  return request<{ sent: boolean; cooldown_seconds: number }>({
+    method: 'POST', path: '/auth/send-email-code', body: { email, locale }, requireAuth: false,
+  })
+}
+
+export function emailLogin(email: string, code: string) {
+  return request<AuthSuccess>({
+    method: 'POST', path: '/auth/email-login', body: { email, code }, requireAuth: false,
+  })
+}
+
 /** 微信小程序登录：用 uni.login() 拿到的 code 换 token */
 export function wxLogin(code: string) {
   return request<AuthSuccess>({

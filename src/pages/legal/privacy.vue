@@ -18,6 +18,7 @@ const sections: LegalSection[] = [
     title: "一、我们收集的信息",
     paragraphs: ["在您使用画匣子服务时，我们可能会收集以下信息："],
     list: [
+      "您选择提供的手机号或邮箱地址（用于账号注册、登录及找回）",
       "您上传的照片、视频及文字内容",
       "您的昵称和头像（用于多人协作时的身份识别）",
       "设备信息和访问日志（用于服务优化和故障排查）",
@@ -25,7 +26,10 @@ const sections: LegalSection[] = [
   },
   {
     title: "二、信息的使用",
-    paragraphs: ["您上传的所有内容仅用于生成您的回忆录成品，我们不会将您的照片、视频或文字内容用于以下任何用途："],
+    paragraphs: [
+      "我们使用阿里云短信服务或邮件推送服务发送登录验证码，仅向服务商提供完成发送所需的号码或邮箱地址。验证码用于验证账号身份，不用于广告或推广。",
+      "您上传的所有内容仅用于生成您的回忆录成品，我们不会将您的照片、视频或文字内容用于以下任何用途：",
+    ],
     list: [
       "AI 模型训练",
       "广告投放或商业推广",
@@ -72,7 +76,7 @@ const sections: LegalSection[] = [
 <template>
   <LegalArticle
     :title='uiText("隐私保护协议")'
-    updated="2026 年 8 月"
+    updated="2026 年 12 月"
     :entity="entity"
     :intro="intro"
     :sections="sections"

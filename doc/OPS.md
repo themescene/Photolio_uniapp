@@ -1,5 +1,49 @@
 # 画匣子 · 服务器运维手册
 
+## 2026-12-04 email OTP preparation — delivery not enabled
+
+The user approved DirectMail activation with a free-usage-only constraint. The console
+confirmed activation, 2000 total free messages and 200 daily free messages remaining.
+The transactional sender `no-reply@notify.hxiazi.com` is Normal and its domain passed
+verification. Four DNS records (DKIM, SPF, DMARC and MX) were added incrementally;
+the existing website and enterprise-email records were retained. An earlier unverified
+`mail.hxiazi.com` DirectMail entry is unused: its DNS CNAME belongs to enterprise mail
+and must not be replaced. No SMTP password was created and no messages were sent.
+
+Backend source: branch `codex/email-login-free-20261204`, commit `1306a27`, in the
+separate annualreport repository. Only the new email service and 53 added controller
+lines were deployed over the existing backend; no broad git pull or data migration.
+The frontend discovers availability via `/api/auth/login-methods`; it currently returns
+`email: false`. Do not expose the entry until credentials, free-quota checks and a real
+delivery test pass. SMS stays on its existing domestic Chinese template.
+
+Pending user input: approval to grant the existing RAM identity `sms-photolio` only
+`dm:SingleSendMail` and `dm:DescAccountSummary`, restricted to source IP
+`112.124.70.124/32`, and an explicitly authorized email address for one delivery test.
+The existing credentials returned Forbidden for mail and DNS; no permissions have
+been expanded. Never grant DirectMailFullAccess or DNS permissions just for OTPs.
+
+The app caps sending at 190/day, 1900/lifetime and 10/minute, checks the live provider
+free balance before every send and fails closed. Failed delivery attempts still consume
+the local budget. OTPs expire in five minutes, permit five attempts and are single-use.
+SQLite shares rate limits and verified email identity mappings across workers. Keep
+`data/email_auth.db` with user-data backups; never reset it to restore free quota.
+Only identities verified by this flow can sign in; unverified legacy email fields do not
+authorize access or account merging. Sender credentials and OTP secret belong only
+in the backend's ignored server environment. See backend `docs/EMAIL_LOGIN.md`.
+
+Checks: 10 service tests passed locally and on the server, including concurrent
+processes competing for the last send, restart persistence, failed-send accounting,
+expiry, lockout, replay and legacy-identity isolation. H5 build and existing locale/media
+regressions passed. A local mock preview at 320px verified email field wrapping,
+consent guard and cooldown feedback; it sent no real mail. Privacy copy now explains
+the optional phone/email identifiers and Aliyun OTP delivery in Chinese and English.
+
+Backups/staging: `/var/backups/photolio/20261204-email/`. Backend source/env backup
+is `backend-before.tar.gz` (mode 600); H5 backup is `frontend-before.tar.gz`. H5 uses
+an incremental archive, retains prior assets and switches index atomically. To disable
+email later, set `EMAIL_LOGIN_ENABLED=0` and restart, preserving SQLite identity data.
+
 ## 2026-12-04 H5 English controls and authentication follow-up
 
 H5 deployed to `/var/www/photolio-h5`. Hidden the unfinished homepage Portfolio entry; English primary CTA is Sign in, OTP action is Send code, phone forms explicitly show +86. H5 English control wrapping is isolated in `src/styles/h5-english.css` and excludes `html.folio-page-active`; do not apply these rules to portfolio typography or paging.

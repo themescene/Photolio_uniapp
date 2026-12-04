@@ -66,6 +66,12 @@ export const useAuthStore = defineStore('auth', () => {
     return res
   }
 
+  async function loginWithEmail(email: string, code: string) {
+    const res = await authApi.emailLogin(email, code)
+    await applyLoginResponse(res)
+    return res
+  }
+
   async function refreshMe() {
     if (!token.value) return null
     try {
@@ -129,6 +135,7 @@ export const useAuthStore = defineStore('auth', () => {
     applyLoginResponse,
     loginWithLegacy,
     loginWithPhone,
+    loginWithEmail,
     refreshMe,
     updateAvatarAction,
     logout,
