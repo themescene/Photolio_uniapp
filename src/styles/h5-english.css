@@ -1,0 +1,24 @@
+/* H5 app controls only: portfolio layouts have their own typography contract. */
+html[lang="en"]:not(.folio-page-active) :is(.btn,.dialog-btn,.sel-btn,.btn-sm,.btn-primary) {
+  min-height:40px;
+  height:auto;
+  line-height:1.35;
+  padding-block:10px;
+  box-sizing:border-box;
+  white-space:normal;
+  overflow-wrap:break-word;
+  text-align:center;
+}
+html[lang="en"]:not(.folio-page-active) :is(.btn,.dialog-btn,.sel-btn) > uni-text {
+  line-height:inherit;
+  min-width:0;
+}
+html[lang="en"]:not(.folio-page-active) :is(.dialog-buttons,.overlay-actions,.selection-bar) {
+  flex-wrap:wrap;
+}
+html[lang="en"]:not(.folio-page-active) :is(.input-code,.dialog-input-code) {min-width:0;}
+html[lang="en"]:not(.folio-page-active) :is(.btn-code,.btn-icon) {white-space:nowrap;}
+html[lang="en"]:not(.folio-page-active) :is(.dialog-title,.dialog-hint,.agree-text,.legacy-mode-label) {
+  overflow-wrap:break-word;
+  line-height:1.5;
+}

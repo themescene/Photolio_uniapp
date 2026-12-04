@@ -433,13 +433,13 @@ import H5BackFab from "@/components/H5BackFab.vue";
         <template v-else-if="dialog.kind === 'bindPhone'">
           <text class="dialog-title">{{ uiText("绑定手机号") }}</text>
           <text class="dialog-hint">{{ uiText("首次绑定送 1GB 存储空间。手机号仅用于账号登录 / 数据找回，不用于推送 / 广告") }}</text>
-          <input
+          <view class="phone-number-row"><text class="phone-country-code">+86</text><input
             v-model="dialog.phone"
             class="dialog-input"
             maxlength="11"
             type="number"
             :placeholder='uiText("11 位手机号")'
-          />
+          /></view>
           <view class="phone-code-row">
             <input
               v-model="dialog.code"
@@ -712,4 +712,10 @@ import H5BackFab from "@/components/H5BackFab.vue";
 .btn-primary { background: t.$color-accent; color: t.$color-text-invert; }
 .btn-ghost   { background: transparent; color: t.$color-text-soft; border: 2rpx solid t.$color-border; }
 .btn-danger  { background: t.$color-danger; color: t.$color-text-invert; }
+
+.phone-number-row {display:flex;align-items:center;gap:10px;min-width:0;}
+.phone-country-code {flex:none;white-space:nowrap;font-size:14px;}
+.phone-number-row .dialog-input {flex:1;min-width:0;}
+.phone-code-row .dialog-input-code {min-width:0;width:0;}
+.phone-code-row .btn-code {flex:none;min-width:92px;width:auto;padding-inline:10px;white-space:nowrap;line-height:1.3;box-sizing:border-box;}
 </style>

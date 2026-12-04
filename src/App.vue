@@ -304,3 +304,9 @@ uni-actionsheet .uni-actionsheet__cell,
 }
 /* #endif */
 </style>
+
+<style>
+/* #ifdef H5 */
+@import "./styles/h5-english.css";
+/* #endif */
+</style>

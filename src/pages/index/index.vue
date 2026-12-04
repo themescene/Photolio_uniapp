@@ -774,7 +774,6 @@ onPullDownRefresh(async () => {
           </view>
         </template>
         <!-- #ifdef H5 -->
-        <a class="tab tab-ext" href="#/pages/personal/index">{{ locale === 'en' ? 'Portfolio' : '个人网站' }}</a>
         <view class="tab tab-ext" @click="onOpenAbout"><text>{{ uiText("关于") }}</text></view>
         <view class="tab tab-ext" @click="onOpenLegacy"><text>{{ locale === 'en' ? 'Legacy' : '旧版' }}</text></view>
         <!-- #endif -->
@@ -1110,7 +1109,7 @@ onPullDownRefresh(async () => {
   .seg-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; row-gap: 2px; }
   .seg-tabs--guest { display: none; }
   /* #ifdef H5 */
-  .seg-tabs--guest { display: grid; }
+  .seg-tabs--guest { display: grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   /* #endif */
   .tab { min-width: 0; padding: 12px 4px; font-size: 14px; white-space: nowrap; }
   .new-btn { margin-top: 4px; margin-bottom: 12px; }

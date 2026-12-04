@@ -60,10 +60,10 @@ const canQrLogin = computed(
 /** 按钮文案：小程序端是「一键登录」，电脑网页是「扫码登录」，其余保持中性 */
 const wxLoginLabel = computed(() => {
   // #ifdef MP-WEIXIN
-  return "微信一键登录";
+  return uiText("微信一键登录");
   // #endif
   // #ifndef MP-WEIXIN
-  return canQrLogin.value ? "微信扫码登录" : "微信登录";
+  return uiText(canQrLogin.value ? "微信扫码登录" : "微信登录");
   // #endif
 });
 const phoneNumber = ref("");
@@ -360,14 +360,14 @@ function uniLogin(): Promise<{ code: string }> {
       </view>
       <view v-else class="phone-form">
         <text class="legacy-mode-label">{{ uiText("手机号验证码登录") }}</text>
-        <input
+        <view class="phone-number-row"><text class="phone-country-code">+86</text><input
           v-model="phoneNumber"
           class="input"
           maxlength="11"
           type="number"
           :placeholder='uiText("11 位手机号")'
           :disabled="loading"
-        />
+        /></view>
         <view class="phone-code-row">
           <input
             v-model="phoneCode"
@@ -665,4 +665,10 @@ function uniLogin(): Promise<{ code: string }> {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+.phone-number-row {display:flex;align-items:center;gap:10px;min-width:0;}
+.phone-country-code {flex:none;white-space:nowrap;font-size:14px;}
+.phone-number-row .input {flex:1;min-width:0;}
+.phone-code-row .input-code {min-width:0;width:0;}
+.phone-code-row .btn-code {flex:none;min-width:92px;width:auto;padding-inline:10px;white-space:nowrap;line-height:1.3;box-sizing:border-box;}
 </style>

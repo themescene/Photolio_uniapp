@@ -1,5 +1,17 @@
 # 画匣子 · 服务器运维手册
 
+## 2026-12-04 H5 English controls and authentication follow-up
+
+H5 deployed to `/var/www/photolio-h5`. Hidden the unfinished homepage Portfolio entry; English primary CTA is Sign in, OTP action is Send code, phone forms explicitly show +86. H5 English control wrapping is isolated in `src/styles/h5-english.css` and excludes `html.folio-page-active`; do not apply these rules to portfolio typography or paging.
+
+Release/rollback: `/var/backups/photolio/20261204-english/`. `before.tar.gz` contains the previous live frontend. All 491 released files passed SHA256 after staging and after publishing. Assets were retained, `folio-local` was excluded, index switched atomically. Backend and legacy frontend were not changed. Restore `./index.html` from the backup to `index.html.next`, then atomically rename; old hashed assets remain available.
+
+Validation: H5 build and `scripts/test-media-and-locale.mjs` passed. Browser inspected English guest Home, phone sign-in, Play, You, NFC, Upload/Memory/Collection/Album and creation settings at 320px. +86, code input and Send code fit. Authenticated content and true-device Safari/WeChat were not exercised. Type check remains blocked by existing `@types/node/ffi.d.ts` syntax incompatible with the installed TypeScript 4.9; no dependency changes were made.
+
+Authentication follow-up, inspected read-only: current phone service validates mainland 11-digit numbers and uses one Aliyun domestic Chinese OTP template. UI locale does not change the SMS body. Production configuration has SMS keys but no mail/SMTP configuration. Aliyun DirectMail console says the service is not activated; its activation page states that clicking Activate accepts the service agreements. No activation, new credentials, template changes or test messages were performed.
+
+Proposed next step: email OTP for international visitors, retaining +86 SMS. Activate DirectMail only after the user confirms acceptance, verify a dedicated sending subdomain (for example `mail.hxiazi.com`), configure a transactional sender and server-only credentials, then implement single-use expiring OTP with resend limits and attempt limits. Do not enable a frontend email entry until real delivery and the backend flow pass verification. Do not merge accounts based on an unverified email or silently attach a new email identity to existing data. International SMS is a separate integration and requires country/number validation and service-side setup; changing the +86 label alone cannot enable it.
+
 **唯一生产服务器**：杭州阿里云 ECS `112.124.70.124` (`iZbp1h5tq0bt2fn6eq9pgpZ`, 2C8G Ubuntu 22.04)
 **SSH 别名**：`hz`（root 直连，公钥已配）
 **域名**：
