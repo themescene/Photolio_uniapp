@@ -1,6 +1,43 @@
 # 画匣子 · 服务器运维手册
 
+## 2026-12-05 email OTP enabled and verified
+
+Email sign-in is live. `/api/auth/login-methods` returns `email: true` and the
+production login page exposes the email form. Frontend source is `2a5cfd4`; backend
+source is `1306a27` on `codex/email-login-free-20261204`. This activation changed
+server configuration only; the portfolio and legacy frontend were not changed.
+
+The custom RAM policy `PhotolioEmailOtpFromHz` is attached only to the existing
+`sms-photolio` identity. It grants `dm:SingleSendMail` and `dm:DescAccountSummary`,
+restricted by `acs:SourceIp` to `112.124.70.124`. Aliyun requires a bare IP for one
+host; do not use `/32`. DNS access remains forbidden. Existing SMS credentials were
+reused in server-only email environment variables; no new AccessKey was created.
+Sender: `no-reply@notify.hxiazi.com`. Preserve the enterprise-mail CNAME at
+`mail.hxiazi.com`; the earlier unverified DirectMail entry there remains unused.
+
+Exactly one authorized English test message was sent and confirmed in the Gmail
+inbox. Real send and login returned 200; the resulting token passed public
+`/api/auth/me` with 200, and a consumed-code submission returned 400. The persistent
+send counter is 1. The provider still reported 200 daily / 2000 total free messages
+after the test, so its delayed counters must not be treated as immediate accounting.
+The live English email form was checked at 320px with no horizontal overflow.
+
+No paid resource pack was purchased. Free-balance checks fail closed before every
+send; local hard ceilings remain 190/day, 1900/lifetime and 10/minute, including
+failed attempts. Never reset `data/email_auth.db`: it holds both usage accounting
+and verified identities. Credentials and the persistent OTP HMAC secret stay only
+in the ignored server `.env`, never in Git or public logs. Domestic SMS remains +86
+and uses the existing Chinese template; international SMS has not been enabled.
+
+Activation backups and private verification scripts:
+`/var/backups/photolio/20261205-email-enable/`. Environment snapshots and user-data
+backup are mode 600. To roll back availability, set `EMAIL_LOGIN_ENABLED=0` and
+restart `pianyu-backend`; keep user data and SQLite identity/usage records. Do not
+restore the pre-test user snapshot over subsequent production changes.
+
 ## 2026-12-04 email OTP preparation — delivery not enabled
+
+Historical preparation record; superseded by the verified activation above.
 
 The user approved DirectMail activation with a free-usage-only constraint. The console
 confirmed activation, 2000 total free messages and 200 daily free messages remaining.
@@ -19,7 +56,7 @@ delivery test pass. SMS stays on its existing domestic Chinese template.
 
 Pending user input: approval to grant the existing RAM identity `sms-photolio` only
 `dm:SingleSendMail` and `dm:DescAccountSummary`, restricted to source IP
-`112.124.70.124/32`, and an explicitly authorized email address for one delivery test.
+`112.124.70.124` (bare IP), and an explicitly authorized email address for one delivery test.
 The existing credentials returned Forbidden for mail and DNS; no permissions have
 been expanded. Never grant DirectMailFullAccess or DNS permissions just for OTPs.
 
