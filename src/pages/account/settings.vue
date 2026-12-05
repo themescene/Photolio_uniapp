@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAvatar } from "@/composables/useAvatar";
+import { STATIC_BASE } from "@/config/env";
 import LanguageSwitcher from "@/components/LanguageSwitcher.vue";
 import { t as uiText } from "@/i18n";
 /**
@@ -46,21 +48,11 @@ const entitlements = computed(() => user.value?.entitlements || []);
 const hasPresetLinks = computed(() => entitlements.value.includes("preset_links"));
 const avatarUrl = computed(() => (user.value as { avatar_url?: string } | null)?.avatar_url || "");
 
-// 2026-08-11：微信 chooseAvatar 事件（open-type="chooseAvatar" 触发）
-async function onChooseAvatar(e: { detail?: { avatarUrl?: string } } & Event) {
-  const localPath = e?.detail?.avatarUrl;
-  if (!localPath) return;
-  uni.showLoading({ title: "上传头像中…", mask: true });
-  try {
-    await auth.updateAvatarAction(localPath);
-    uni.hideLoading();
-    uni.showToast({ title: "头像已更新", icon: "success" });
-  } catch (err) {
-    uni.hideLoading();
-    const msg = err instanceof ApiError ? err.message : "头像上传失败";
-    uni.showToast({ title: msg, icon: "none", duration: 3000 });
-  }
-}
+const avatarPicker = useAvatar();
+const avatarOpenType = avatarPicker.openType;
+const chooseAvatar = avatarPicker.choose;
+const onChooseAvatar = avatarPicker.onChoose;
+const avatarHint = computed(() => avatarOpenType ? uiText("点击选择微信头像") : uiText("点击选择照片"));
 
 onMounted(() => {
   // 进入设置页强制刷新一次 me，避免显示陈旧数据
@@ -279,13 +271,14 @@ import H5BackFab from "@/components/H5BackFab.vue";
       <!-- 2026-08-11：头像圈；点/长按跳换头像 -->
       <button
         class="avatar-btn"
-        open-type="chooseAvatar"
+        :open-type="avatarOpenType"
+        @click="chooseAvatar"
         @chooseavatar="onChooseAvatar"
       >
         <image
           v-if="avatarUrl"
           class="avatar-img"
-          :src="avatarUrl"
+          :src="avatarUrl.startsWith('/') ? STATIC_BASE + avatarUrl : avatarUrl"
           mode="aspectFill"
         />
         <view v-else class="avatar-placeholder"><text>{{ uiText("头像") }}</text></view>
@@ -299,14 +292,15 @@ import H5BackFab from "@/components/H5BackFab.vue";
 
     <view class="group">
       <view class="group-title"><text>{{ uiText("账号") }}</text></view>
-      <!-- 2026-08-11：微信头像选择器（新规必须走 open-type="chooseAvatar"，getUserProfile 已废弃） -->
+      <!-- 微信使用原生头像选择器，其它平台使用照片选择器。 -->
       <button
         class="row-avatar"
-        open-type="chooseAvatar"
+        :open-type="avatarOpenType"
+        @click="chooseAvatar"
         @chooseavatar="onChooseAvatar"
       >
         <text>{{ uiText("更改头像") }}</text>
-        <text class="row-avatar-hint">{{ uiText("点击选择微信头像") }}</text>
+        <text class="row-avatar-hint">{{ avatarHint }}</text>
       </button>
       <AppRow :label='uiText("昵称")' :value="user?.nickname || ''" @click="openNickname" />
       <AppRow :label='uiText("登录用户名")' :value="user?.username || ''" @click="openUsername" />
@@ -554,7 +548,7 @@ import H5BackFab from "@/components/H5BackFab.vue";
     font-size: t.$font-sm;
   }
 }
-// 头像圆按钮：微信 <button open-type="chooseAvatar"> 有默认样式（有边线 + min-width），
+// 原生头像按钮有默认边线和最小宽度，在这里复位。
 // 用 &::after { border:none } 和 min-width:0 复位，让它显示成纯圆头像
 .avatar-btn {
   width: 120rpx;

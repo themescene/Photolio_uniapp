@@ -442,18 +442,21 @@ async function devArchiveThisShare() {
 // ==================== hotfix13 END ====================
 
 // —— 喜欢 ——
-// 后端"喜欢"= share.editors 里含当前用户。permissions.is_editor=true 就是已喜欢。
+// 喜欢使用独立的 is_liked；协同编辑权限不代表喜欢。
 // owner 自己不显示喜欢（对齐网页端 PlayView 的处理）
 const liked = ref(false);
+const likeBusy = ref(false);
 const isOwnShare = computed(() => !!permissions.value?.is_owner);
 const showLikeBtn = computed(() => isLoggedIn.value && !isOwnShare.value);
 async function toggleLike() {
-  if (!shareId.value) return;
+  if (!shareId.value || likeBusy.value) return;
+  likeBusy.value = true;
   const next = !liked.value;
   liked.value = next; // optimistic
   try {
     if (next) await likeShare(shareId.value);
     else await unlikeShare(shareId.value);
+    uni.setStorageSync("photolio_home_dirty", true);
     uni.showToast({ title: next ? "已加入喜欢" : "已取消喜欢", icon: "success" });
   } catch (e) {
     liked.value = !next; // rollback
@@ -461,6 +464,8 @@ async function toggleLike() {
       title: e instanceof ApiError ? e.message : "操作失败",
       icon: "none", duration: 2500,
     });
+  } finally {
+    likeBusy.value = false;
   }
 }
 
@@ -537,7 +542,7 @@ async function loadShare(force = false) {
     if (p.share_type === 'album') { uni.redirectTo({ url: `/pages/album/index?id=${encodeURIComponent(shareId.value)}` }); return; }
     permissions.value = p;
     // "喜欢" 状态：后端返回 is_editor（当前用户在 editors[] 里）+ 非 owner
-    liked.value = !!p?.is_editor && !p?.is_owner;
+    liked.value = !!p?.is_liked;
     logger.info("[play] permissions", p);
   }).catch((e) => {
     logger.warn("[play] fetch permissions failed", e);
@@ -595,7 +600,7 @@ onLoad(async (opt) => {
         const p = await fetchPermissions(shareId.value);
         if (p.share_type === 'album') { uni.redirectTo({ url: `/pages/album/index?id=${encodeURIComponent(shareId.value)}` }); return; }
     permissions.value = p;
-        liked.value = !!p?.is_editor && !p?.is_owner;
+        liked.value = !!p?.is_liked;
       } catch (pe) {
         logger.warn("[play] refresh permissions after invite failed", pe);
       }

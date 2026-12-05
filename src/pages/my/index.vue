@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAvatar } from "@/composables/useAvatar";
 import LanguageSwitcher from "@/components/LanguageSwitcher.vue";
 import { t as uiText } from "@/i18n";
 /**
@@ -22,6 +23,10 @@ import AppRow from "@/components/AppRow.vue";
 import CustomTabBar from "@/components/CustomTabBar.vue";
 
 const auth = useAuthStore();
+const avatarPicker = useAvatar();
+const avatarOpenType = avatarPicker.openType;
+const chooseAvatar = avatarPicker.choose;
+const onChooseAvatar = avatarPicker.onChoose;
 const { isLoggedIn, user, nickname } = storeToRefs(auth);
 
 // 存储额度（2026-07-17 新模型）：字段来自 GET /auth/me → data.storage
@@ -105,6 +110,7 @@ onShow(() => {
     <!-- 已登录 -->
     <template v-else>
       <view class="hero">
+        <button class="avatar-control" :open-type="avatarOpenType" @click="chooseAvatar" @chooseavatar="onChooseAvatar" :aria-label="uiText('更改头像')">
         <image
           v-if="user?.avatar_url"
           class="avatar"
@@ -115,6 +121,7 @@ onShow(() => {
           <text>{{ (nickname || uiText("匣"))[0] }}</text>
         </view>
 
+        </button>
         <view class="info">
           <text class="nick">{{ nickname || uiText("匣子用户") }}</text>
           <text class="username">@ {{ user?.username }}</text>
@@ -173,6 +180,9 @@ onShow(() => {
   background: t.$color-bg;
   padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
 }
+
+.avatar-control { padding: 0; margin: 0; flex-shrink: 0; border-radius: 50%; background: transparent; line-height: 1; }
+.avatar-control::after { border: 0; }
 
 // ---- 未登录 ----
 .login-cta {

@@ -20,6 +20,7 @@ const props = defineProps<{ group: GroupInfo }>();
 // 导致"1 人 3 章"被角标显示成"3 人"。但后端另外提供 is_solo（distinct user 数 ≤ 1）。
 // 修：is_solo 时角标固定 1；非 solo 时才用 member_count 兜底。对齐用户直觉「章数 ≠ 人数」。
 const displayedMemberCount = computed(() => {
+  if (props.group.participant_count != null) return props.group.participant_count;
   if (props.group.is_solo) return 1;
   return props.group.member_count || 1;
 });
@@ -104,7 +105,7 @@ function resolveCover(url?: string | null): string {
         @click.stop="$emit('share', group)"
       ><text>{{ uiText("分享") }}</text></button>
       <view class="action-btn danger" @click.stop="$emit('delete', group)">
-        <text>{{ uiText("删除") }}</text>
+        <text>{{ uiText(group.my_role === "creator" ? "解散合集" : "退出合集") }}</text>
       </view>
     </view>
   </view>

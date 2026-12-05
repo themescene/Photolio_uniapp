@@ -45,9 +45,7 @@ export function unlikeShare(shareId: string) {
   })
 }
 
-/** 加入喜欢 —— 后端 "喜欢" 语义即 "把当前用户加入 share.editors"，与网页端一致
- *  返回 { already_saved: true } 表示幂等；owner 自己触发时后端返回 already_saved=true 不报错。
- *  对应端点：POST /share/<id>/save-to-collection，同 unlike 是一对反操作。 */
+/** Bookmark only: does not grant editing or collection membership. */
 export function likeShare(shareId: string) {
   return request<{ already_saved?: boolean }>({
     method: 'POST',
@@ -66,6 +64,7 @@ export interface EditPermissions {
   can_edit: boolean
   is_owner: boolean
   is_editor: boolean
+  is_liked?: boolean
   editing_lock: { user_id: string; locked_at: string } | null
   lock_is_mine?: boolean
   lock_is_stale?: boolean

@@ -40,6 +40,7 @@ export function leaveGroup(shareId: string) {
 // 集合详情：拉集合内所有画匣子（章节顺序）
 export interface GroupMemory {
   share_id: string
+  share_type?: 'memory' | 'album'
   title: string
   cover_url?: string | null
   author_name?: string
@@ -65,4 +66,9 @@ export function renameGroup(groupId: string, name: string) {
     path: `/group/${groupId}`,
     body: { name },
   })
+}
+
+/** Leave only my participation, or dissolve a collection I own. Content is retained. */
+export function exitCollection(groupId: string, action: 'leave' | 'dissolve') {
+  return request<{ changed: number }>({ method: 'POST', path: `/group/${groupId}/exit`, body: { action } })
 }

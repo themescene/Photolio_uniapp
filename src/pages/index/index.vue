@@ -16,7 +16,7 @@ import { storeToRefs } from "pinia";
 import { useAuthStore } from "@/stores/auth";
 import * as shareApi from "@/api/share";
 import { updateShare, beginEdit, endEdit, autoTitleShare } from "@/api/share";
-import { fetchMyGroups, fetchGroupMemories, leaveGroup, renameGroup } from "@/api/group";
+import { fetchMyGroups, exitCollection, renameGroup } from "@/api/group";
 import { ApiError } from "@/api/request";
 import { logger } from "@/utils/logger";
 import BrandHeader from "@/components/BrandHeader.vue";
@@ -114,7 +114,7 @@ const personalItems = computed<PersonalItem[]>(() => {
     items.push({ type: "share", data: s, time: s.created_at || "" });
   }
   for (const g of groups.value) {
-    if (g.is_solo || g.has_personal_pinned) {
+    if (g.has_own_content !== false && (g.is_solo || g.has_personal_pinned)) {
       items.push({ type: "folder", data: g, time: g.latest_created_at || "" });
     }
   }
@@ -264,14 +264,9 @@ async function deleteSelectedPersonal() {
         await shareApi.deleteShare(rawId);
         personalShares.value = personalShares.value.filter((s) => s.share_id !== rawId);
       } else if (kind === "group") {
-        // 合集：走既有的 leaveGroup 循环解绑（onDeleteGroup 逻辑）
         const g = groups.value.find((x) => x.group_id === rawId);
         if (g) {
-          const r = await fetchGroupMemories(g.group_id);
-          const list = r.memories || [];
-          await Promise.all(list.map((m) =>
-            leaveGroup(m.share_id).catch(() => { /* ignore */ }),
-          ));
+          await exitCollection(g.group_id, 'leave');
           groups.value = groups.value.filter((x) => x.group_id !== rawId);
         }
       }
@@ -284,6 +279,8 @@ async function deleteSelectedPersonal() {
   uni.hideLoading();
   if (fail === 0) uni.showToast({ title: `已删除 ${ok} 项`, icon: "success" });
   else uni.showToast({ title: `${ok} 成 · ${fail} 失`, icon: "none", duration: 2500 });
+  loadedTabs.clear();
+  await loadByTab(activeTab.value, true);
   exitSelection();
 }
 
@@ -592,7 +589,7 @@ function onShareGroup(_g: GroupInfo) {
 // 视觉对齐 ShareGrid 的手势契约；分享走 <button open-type=share> 是最稳的原生路径，
 // 这里 actionSheet 里的"分享"点了就 toast 让用户长按合集卡上的分享按钮（微信 API 不支持编程式触发 share）
 function onLongPressGroup(g: GroupInfo) {
-  const actions = ["重命名", "分享", "删除"];
+  const actions = [uiText("重命名"), uiText("分享"), uiText(g.my_role === "creator" ? "解散合集" : "退出合集")];
   uni.showActionSheet({
     itemList: actions,
     success: async (res) => {
@@ -642,60 +639,29 @@ function onDeleteGroup(g: GroupInfo) {
   const displayedName = (!g.group_name || g.group_name === g.group_id)
     ? "合集"
     : g.group_name;
-  // 2026-08-11：仅创建者（founding chapter 的 owner）可解散；共创人员点解散给友好提示
-  //   避免之前"点解散 → 后端对别人的 share 返 403 → 前端把 403 当 session 过期 → 强制登出"（Bug 4）
-  if (g.my_role !== 'creator') {
-    uni.showModal({
-      title: "无法解散",
-      content: "只有合集创建人可以解散这个合集。如需退出，请联系合集创建人。",
-      showCancel: false,
-      confirmText: "知道了",
-    });
-    return;
-  }
+  const dissolve = g.my_role === 'creator';
   uni.showModal({
-    title: "解散合集？",
-    content: `合集「${displayedName}」内的画匣子不会被删除，只是从合集移除`,
+    title: uiText(dissolve ? "解散合集？" : "退出合集？"),
+    content: dissolve
+      ? uiText("合集「{0}」内的画匣子不会被删除，只是从合集移除", displayedName)
+      : uiText("退出后自己创作的画匣子将保留在个人空间，其他人的内容不会被删除。"),
     success: async (res) => {
       if (!res.confirm) return;
-      // 先乐观更新 UI（用户投诉「点了没反应」/「刷新后又回来」是因为之前只改本地不发接口）
-      groups.value = groups.value.filter((x) => x.group_id !== g.group_id);
-      uni.showLoading({ title: "解散中…", mask: true });
+      uni.showLoading({ title: uiText("处理中…"), mask: true });
       try {
-        // 拉合集所有 memories，逐个调 leave-group 把"我"拥有的那些解绑
-        // 后端会在群组彻底为空时删除 group 元数据；有他人 share 时该合集仍会保留
-        // 但从"我"的视角看已经清空 —— fetchMyGroups 再次拉取就不会再返回它
-        const r = await fetchGroupMemories(g.group_id);
-        const list = r.memories || [];
-        // 并发 leave；单个失败不阻塞其它（比如别人的 share 我们无权 leave 是预期）
-        await Promise.all(
-          list.map((m) =>
-            leaveGroup(m.share_id).catch((e) => {
-              logger.info("[home] leaveGroup skip", { share_id: m.share_id, err: (e as Error)?.message });
-            })
-          )
-        );
-        // 主动重拉一次群组列表，保证后续 onShow 拉到的是最新状态
-        loadedTabs.delete("groups");
-        loadedTabs.delete("personal");
-        uni.hideLoading();
-        uni.showToast({ title: "已解散", icon: "success" });
+        await exitCollection(g.group_id, dissolve ? 'dissolve' : 'leave');
+        loadedTabs.clear();
+        await loadByTab(activeTab.value, true);
+        uni.showToast({ title: uiText(dissolve ? "已解散" : "已退出合集"), icon: "success" });
       } catch (e) {
+        uni.showToast({ title: e instanceof ApiError ? e.message : uiText("退出失败"), icon: "none" });
+      } finally {
         uni.hideLoading();
-        logger.warn("[home] onDeleteGroup failed", e);
-        uni.showToast({
-          title: e instanceof ApiError ? e.message : "解散失败",
-          icon: "none",
-          duration: 3000,
-        });
-        // 失败 → 回滚，让用户看到集合还在，避免"看着删了实际没删"的错觉
-        loadedTabs.delete("groups");
-        loadedTabs.delete("personal");
-        refreshActiveTab();
       }
     },
   });
 }
+
 function onGroupMembers(g: GroupInfo) {
   uni.showToast({ title: `${g.member_count || 1} 位成员`, icon: "none" });
 }

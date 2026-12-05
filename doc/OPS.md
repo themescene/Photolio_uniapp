@@ -1,5 +1,20 @@
 # 画匣子 · 服务器运维手册
 
+## 2026-12-05 avatar and social relationship fixes
+
+H5 and seven backend source files deployed with verified backups under
+`/var/backups/photolio/20261205-social/`. All 491 H5 file hashes matched after
+publishing; `.env` and the legacy frontend index remained unchanged. Email login
+remains enabled. No production memories were used for destructive testing.
+
+Likes now use `liked_by`, independently of editing and collection membership.
+Collection exit/dissolution uses `POST /api/group/<id>/exit` with `leave` or
+`dissolve`; memory contents are preserved. Existing ambiguous legacy editor grants
+are retained rather than mass-revoked. Friends-only access no longer treats a
+previous public-link view as friendship. Read the compatibility and test boundaries
+in [TESTING_SOCIAL_RELATIONSHIPS.md](TESTING_SOCIAL_RELATIONSHIPS.md) before changing
+these relationships or restoring data. The new WeChat client build is not published.
+
 ## 2026-12-05 email OTP enabled and verified
 
 Email sign-in is live. `/api/auth/login-methods` returns `email: true` and the

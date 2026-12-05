@@ -164,8 +164,8 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "画匣子",
-    "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#ffffff",
+    "navigationBarBackgroundColor": "#FDFBF8",
+    "backgroundColor": "#FDFBF8",
     "maxWidth": 700,
     /* 2026-09-14：rpx 换算基准必须钉死到版心宽度，且**只有写在这里才生效** ——
        uni-h5 的 checkMaxWidth() 是 `const config = __uniConfig.globalStyle`（源码第 3190 行），

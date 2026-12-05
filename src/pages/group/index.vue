@@ -90,7 +90,7 @@ function openMemory(m: GroupMemory) {
   // 带上 gid：play.vue 检测到 gid 即拉 group memories，展示「上一章 / 下一章 / 回集合」
   logger.info("[group] openMemory", { share_id: m.share_id, gid: groupId.value });
   uni.navigateTo({
-    url: `/pages/share/play?id=${encodeURIComponent(m.share_id)}&gid=${encodeURIComponent(groupId.value)}`,
+    url: `${m.share_type === 'album' ? '/pages/album/index' : '/pages/share/play'}?id=${encodeURIComponent(m.share_id)}&gid=${encodeURIComponent(groupId.value)}`,
   });
 }
 

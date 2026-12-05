@@ -222,9 +222,11 @@ export interface Comment {
 export interface GroupInfo {
   group_id: string
   group_name: string
+  has_own_content?: boolean
   is_solo?: boolean
   has_personal_pinned?: boolean
   share_count?: number
+  participant_count?: number
   member_count?: number
   /** 后端字段名是 cover_url（不是 cover_image），对齐 annualreport/src/components/GroupFolderCard.vue:123 */
   cover_url?: string | null
