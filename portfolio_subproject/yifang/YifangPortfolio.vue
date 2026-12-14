@@ -4,21 +4,26 @@ import { previewLocaleKey } from '@/i18n'
 import DocumentPreview from '../reading/DocumentPreview.vue'
 import SpaceDialog from '../ui/SpaceDialog.vue'
 import H5ImagePreview from '@/components/H5ImagePreview.vue'
-import H5AnimatedImage from '@/components/H5AnimatedImage.vue'
-import { fetchSpace } from '../api'
-import { blockContent, contentUrl } from '../reading/content'
 import copy from './copy.json'
-import { affiliations, assets, demoImages, localImages, sampleDocument, sampleVideo, spaceId, portfolioImages, projectImages, type MediaSlot } from './media'
+import { affiliations, demoImages, localImages, portfolioImages, sampleDocument, sampleVideo } from './media'
+import { projectReels, reelRatio, type ReelItem } from './folioReels'
+import { renovationFilm, renovationScenes } from './renovationStory'
 import { ARCHIVE_TITLE, RESUME_PDF } from './archive'
 import ArchiveReader from './ArchiveReader.vue'
-import ProjectImage from './ProjectImage.vue'
+import SelectedWork from './SelectedWork.vue'
+import FolioRailPage from './FolioRailPage.vue'
+import FolioProjectRail from './FolioProjectRail.vue'
+import FolioReelVideo from './FolioReelVideo.vue'
+import PhoneFrame from './PhoneFrame.vue'
+import PhotolioContinuity from './PhotolioContinuity.vue'
+import RenovationFilm from './RenovationFilm.vue'
+import XiedaoRevision from './XiedaoRevision.vue'
 import ImageWheel from './ImageWheel.vue'
+import FolioEmblem from './FolioEmblem.vue'
+import FolioAbout from './FolioAbout.vue'
 import FolioEntrance from './FolioEntrance.vue'
 import DesignLab from './DesignLab.vue'
 import PhotolioVisual from './PhotolioVisual.vue'
-import PhotolioMedia from './PhotolioMedia.vue'
-import MiaoPhones from './MiaoPhones.vue'
-import MiaoFeatures from './MiaoFeatures.vue'
 import MiaoOpening from './MiaoOpening.vue'
 import BigChapter from './BigChapter.vue'
 import XiedaoVisual from './XiedaoVisual.vue'
@@ -34,30 +39,123 @@ provide(previewLocaleKey, 'en')
 
 const labMode = new URLSearchParams(location.search).get('view') === 'lab'
 const root = ref<HTMLElement | null>(null)
-const { progress, activeLabel, activeProject, jump, onScroll, pause } = useFolioPaging(root)
+const { progress, activeLabel, activeProject, activePage, presentation, jump, followChapter, onScroll, pause } = useFolioPaging(root)
 const entering = ref(!labMode && !new URLSearchParams(location.hash.split('?')[1]).has('work') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
 const wheelArriving = ref(false)
-const step = ref(0)
-const media = ref<Record<string, MediaSlot>>({})
 const reading = ref<'resume' | 'sample' | null>(null)
 const archiveFullscreen = ref(false)
-const video = ref<{ url: string; title: string } | null>(null)
+const video = ref<{ url: string; title: string; startAt?: number } | null>(null)
 const openPhotolio = ref(false)
 const cursor = ref<HTMLElement | null>(null)
 const { pointerMove, updateCursor, hideCursor } = useFolioCursor(cursor)
 const image = ref('')
 const sampleImage = localImages.at(-1) || demoImages.photolio
-function themeImage(project: string, index: number) {
-  const projectIndex = copy.projects.findIndex(item => item.id === project)
-  return localImages[(4 + projectIndex * 3 + index) % localImages.length] || projectCover(project)
+const miaoReel: ReelItem[] = renovationScenes.map(scene => ({
+  id: scene.id,
+  project: 'miaozhuang',
+  title: 'MIAOZER · ' + scene.name,
+  url: scene.poster,
+  treatment: 'phone',
+  width: renovationFilm.width,
+  height: renovationFilm.height,
+}))
+const reels = {
+  ...Object.fromEntries(Object.entries(projectReels).map(([key, items]) => [key, items.filter(item => !item.wheelHidden)])),
+  miaozhuang: miaoReel,
 }
-const wheelImages = computed(() => portfolioImages)
+const wheelImages = Array.from(new Map(
+  [...portfolioImages, ...Object.values(reels).flat()].map(item => [item.url, item])
+).values())
+for (let i = wheelImages.length - 1; i > 0; i--) {
+  const next = Math.floor(Math.random() * (i + 1))
+  ;[wheelImages[i], wheelImages[next]] = [wheelImages[next], wheelImages[i]]
+}
+
+const reelChoices = ref<Record<string, string>>({})
+const photolioThemes = copy.projects[0].themes
+const photolioPages = [
+  {
+    id: 'photolio-theme-1',
+    label: photolioThemes[0].heading,
+    title: photolioThemes[0].heading,
+    paragraphs: photolioThemes[0].text,
+  },
+  {
+    id: 'photolio-theme-2',
+    label: 'Where keepsakes meet people',
+    title: 'Where keepsakes meet people',
+    paragraphs: ['We tried graduations, events, and local partnerships. Questions from prospective partners shifted our attention to how people would find the product and retrieve the memories later.'],
+  },
+  {
+    id: 'photolio-theme-2b',
+    label: photolioThemes[1].heading,
+    title: photolioThemes[1].heading,
+    paragraphs: photolioThemes[1].text,
+  },
+  {
+    id: 'photolio-theme-3',
+    label: photolioThemes[2].heading,
+    title: photolioThemes[2].heading,
+    paragraphs: photolioThemes[2].text,
+    caption: photolioThemes[2].caption,
+    siteLink: true,
+  },
+  {
+    id: 'photolio-theme-4',
+    label: 'From selection to publishing',
+    title: 'From selection to publishing',
+    paragraphs: ['I built an editor for selecting, previewing, and arranging memories. Visitors see the published page. The owner keeps control over what appears and how it’s arranged.'],
+    openApp: true,
+  },
+]
+const currentReel = computed(() => (projectReels[presentation.value?.project ?? ''] ?? []).filter(item => item.page))
+const activeItem = computed(() => {
+  const page = presentation.value?.page
+  if (!page) return undefined
+  const items = currentReel.value.filter(item => item.page === page)
+  return items.find(item => item.id === reelChoices.value[page]) ?? items[0]
+})
+const filmVisible = computed(() => presentation.value?.project === 'miaozhuang')
+const stageAtTop = computed(() => !!presentation.value && presentation.value.headerCover < 2)
+const barStyle = computed(() => activeProject.value && presentation.value ? { '--bar-cover': presentation.value.headerCover + 'px' } : undefined)
+const railPlayer = ref<InstanceType<typeof FolioReelVideo> | null>(null)
+const workflowTime = ref(0)
+
+function navigateFilm(id: string, fromPlayback: boolean) {
+  if (fromPlayback && (!stageAtTop.value || (presentation.value?.bottom ?? 0) >= 2)) return
+  followChapter(id, fromPlayback)
+}
+
+function photolioRatio(page: string) {
+  const frame = projectReels.photolio.find(item => item.page === page)
+  return frame ? reelRatio(frame) : 1
+}
+
+function selectItem(item: ReelItem) {
+  if (!item.page) return
+  reelChoices.value[item.page] = item.id
+  if (item.page !== activePage.value) jump(item.page)
+}
+
+function timeLabel(time: number) {
+  return Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0')
+}
+
 const gallery = computed(() => {
-  const images = wheelImages.value.map(item => item.url)
+  const images = wheelImages.map(item => item.url)
   return image.value && !images.includes(image.value) ? [image.value] : images
 })
 const readingUrl = computed(() => reading.value === 'sample' ? sampleDocument : RESUME_PDF)
 const readingTitle = computed(() => reading.value === 'sample' ? 'Sample PDF' : 'Résumé')
+function seekFullscreenVideo(event: Event) {
+  const player = event.currentTarget
+  const startAt = video.value?.startAt
+  if (!(player instanceof HTMLVideoElement) || startAt === undefined) return
+  player.currentTime = startAt
+  void player.play().catch(() => {
+    // Native controls remain available if the browser blocks starting the video.
+  })
+}
 watch(() => !!(entering.value || reading.value || image.value || video.value || openPhotolio.value || archiveFullscreen.value), open => {
   pause(open)
   if (open) hideCursor()
@@ -66,76 +164,47 @@ function labNavigate(id: string) {
   if (id === 'archive') location.assign('/#/pages/yifang-wang?work=archive')
   else jump(id)
 }
-function projectCover(id: string) {
-  const slot = media.value[id]
-  return slot?.kind === 'image' ? slot.url : projectImages[id]?.url || demoImages[id as keyof typeof demoImages] || demoImages.photolio
-}
-const demos = [
-  { label: 'Select', title: 'Choose a memory', note: 'Start with something already in the collection.' },
-  { label: 'Preview', title: 'See what will appear', note: 'Review the selected piece before adding it.' },
-  { label: 'Arrange', title: 'Give the story an order', note: 'Place the selected piece alongside the rest.' },
-  { label: 'Publish', title: 'Share the finished page', note: 'The public page is separate from the editor.' },
-]
-const composition = ['Emphasis / proportion', 'Repetition / contrast', 'Symmetry / negative space', 'Proximity / grouping']
 let observer: IntersectionObserver | undefined
-let mounted = false
-
-onMounted(async () => {
-  mounted = true
-  media.value = Object.fromEntries(Object.entries(assets).flatMap(([key, slot]) => {
-    const url = contentUrl(slot.url)
-    return url ? [[key, { ...slot, url }]] : []
-  }))
-  if (root.value && 'IntersectionObserver' in window) {
-    observer = new IntersectionObserver(entries => {
-      for (const entry of entries) entry.target.classList.toggle('is-revealed', entry.isIntersecting)
-    }, { threshold: .1 })
-    root.value.querySelectorAll('[data-reveal]').forEach(node => observer?.observe(node))
-  }
-  if (!spaceId) return
-  try {
-    const space = await fetchSpace(spaceId)
-    if (!mounted) return
-    const blocks = space.sections.flatMap(group => group.blocks)
-    for (const [key, slot] of Object.entries(assets)) {
-      if (!slot.blockId || media.value[key]) continue
-      const block = blocks.find(item => item.id === slot.blockId)
-      const item = block && blockContent(block)
-      const url = contentUrl(item?.url)
-      const matches = slot.kind === 'pdf' ? item?.type === 'file'
-        : slot.kind === 'image' ? item?.type === 'image' || item?.type === 'gif' : item?.type === 'video'
-      if (matches && url) media.value[key] = { ...slot, url }
-    }
-  } catch { /* The composition and its placeholders remain available independently. */ }
+onMounted(() => {
+  if (!root.value || !('IntersectionObserver' in window)) return
+  observer = new IntersectionObserver(entries => {
+    for (const entry of entries) entry.target.classList.toggle('is-revealed', entry.isIntersecting)
+  }, { threshold: .1 })
+  root.value.querySelectorAll('[data-reveal]').forEach(node => observer?.observe(node))
 })
-onUnmounted(() => {
-  mounted = false
-  observer?.disconnect()
-})
+onUnmounted(() => observer?.disconnect())
 </script>
 
 <template>
   <FolioEntrance v-if="entering" @arrive="wheelArriving = true" @complete="entering = false" />
-  <main ref="root" class="folio-site" :class="{ 'folio-site--entering': entering, 'folio-site--arriving': wheelArriving }" :inert="entering" lang="en" @scroll.passive="onScroll(); updateCursor()" @pointermove="pointerMove" @pointerleave="hideCursor">
+  <main ref="root" class="folio-site" :class="{ 'folio-site--entering': entering, 'folio-site--arriving': wheelArriving, 'folio-site--renovation': filmVisible }" :inert="entering" lang="en" @scroll.passive="onScroll(); updateCursor()" @pointermove="pointerMove" @pointerleave="hideCursor">
     <Teleport to="body"><span ref="cursor" class="folio-cursor" aria-hidden="true"></span></Teleport>
     <a v-if="!labMode" class="folio-skip" href="#work" @click.prevent="jump('work')">Skip to selected work</a>
-    <header class="folio-bar" :class="[activeProject ? 'folio-case--' + activeProject : '', { 'folio-bar--paper': activeLabel === 'Home' || activeLabel === 'Selected work' }]">
-      <component :is="'button'" type="button" class="folio-mark" aria-label="Yifang Wang, back to top" @click="jump(labMode ? 'media-samples' : 'top')">YW<span>.</span></component>
+    <header class="folio-bar" :class="[activeProject ? 'folio-case--' + activeProject : '', { 'folio-bar--paper': activeLabel === 'Home' || activeLabel === 'Selected work', 'folio-bar--case': activeProject, 'folio-bar--stage': stageAtTop }]" :style="barStyle">
+      <component v-if="activeProject" :is="'button'" type="button" class="folio-case-back" @click="jump('work')">
+        <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M15 10H5m4-4-4 4 4 4" />
+        </svg>
+        Selected work
+      </component>
+      <component v-else :is="'button'" type="button" class="folio-mark" aria-label="Yifang Wang, back to top" @click="jump(labMode ? 'media-samples' : 'top')">
+        <FolioEmblem :size="28" />
+        <span class="folio-mark__name">Yifang<span class="folio-mark__surname"> Wang</span></span>
+      </component>
+      <span v-if="filmVisible && stageAtTop" class="folio-presentation__project">MIAOZER</span>
       <nav v-if="labMode" aria-label="Design lab"><a href="/#/pages/yifang-wang">← Portfolio</a><component :is="'button'" type="button" @click="jump('media-samples')">Media</component><component :is="'button'" type="button" @click="jump('design-lab')">Studies</component></nav>
-      <nav v-else aria-label="Portfolio">
-        <component :is="'button'" v-if="activeProject" type="button" class="folio-back-work" aria-label="Back to selected work" @click="jump('work')">← Work</component>
-        <component :is="'button'" v-else type="button" @click="jump('work')">Work</component><component :is="'button'" type="button" @click="jump('archive')">Archive</component><component :is="'button'" type="button" @click="jump('about')">About</component>
+      <nav v-else-if="!activeProject" aria-label="Portfolio">
+        <component :is="'button'" type="button" @click="jump('work')">Work</component><component :is="'button'" type="button" @click="jump('archive')">Archive</component><component :is="'button'" type="button" @click="jump('about')">About</component>
         <component :is="'button'" type="button" class="folio-resume" @click="reading = 'resume'">Résumé <span aria-hidden="true">↗</span></component>
       </nav>
-      <div class="folio-progress" aria-hidden="true" :style="{ transform: 'scaleX(' + progress + ')' }"></div>
+      <div v-if="!activeProject" class="folio-progress" aria-hidden="true" :style="{ transform: 'scaleX(' + progress + ')' }"></div>
     </header>
 
     <section v-if="!labMode" id="top" tabindex="-1" class="folio-hero folio-page" data-label="Home">
-      <div class="folio-hero__label"><span class="folio-dot"></span> Independent portfolio <span class="folio-hero__year">Image gallery · drag to browse</span></div>
+      <div class="folio-hero__label"><span class="folio-hero__year">Image gallery — drag to browse</span></div>
       <div class="folio-hero__composition">
         <ImageWheel :images="wheelImages">
           <div class="folio-cover-type">
-            <p class="folio-cover-type__credit">{{ copy.name }}</p>
             <h1><span><strong>Work</strong></span><span><strong>Collection</strong></span></h1>
             <div class="folio-cover-type__echo" aria-hidden="true"><span>Work Collection</span><span>Work Collection</span><span>Work Collection</span></div>
           </div>
@@ -147,86 +216,58 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section v-if="!labMode" id="work" tabindex="-1" class="folio-index folio-pad folio-page" data-label="Selected work">
-      <div class="folio-eyebrow"><span>Index</span><span>01 — 04</span></div>
-      <h2>Selected work<span>.</span></h2>
-      <div class="folio-index__rows">
-        <component :is="'button'" type="button" v-for="(project, i) in copy.projects" :key="project.id" class="folio-index__row" @click="jump(project.id)">
-          <span class="folio-index__ink"><span class="folio-code">0{{ i + 1 }}</span><strong>{{ project.name }}</strong><span>{{ project.summary }}</span><span aria-hidden="true">↘</span></span>
-          <span class="folio-index__reveal" aria-hidden="true">
-            <ProjectImage :item="projectImages[project.id]" reveal />
-          </span>
-        </component>
-      </div>
-    </section>
+    <SelectedWork v-if="!labMode" :reels="reels" @navigate="jump" />
 
     <article v-for="(project, i) in (labMode ? [] : copy.projects)" :id="project.id" :key="project.id" tabindex="-1" class="folio-case"
       :class="'folio-case--' + project.id" :data-chapter="'0' + (i + 1)">
-      <BigChapter v-if="project.id === 'brookline'" @video="video = $event" />
-      <MiaoOpening v-else-if="project.id === 'miaozhuang'" :lead="project.lead" @image="image = $event" />
-      <div v-else-if="project.id === 'xiedao-renaissance'" class="xiedao-opening folio-page" :data-label="project.name"><XiedaoVisual :lead="project.lead" /></div>
-      <div v-else :class="project.id === 'photolio' ? 'photolio-opening' : 'folio-case__opening folio-page'" :data-label="project.name">
-      <div class="folio-case__cover folio-pad folio-page" :data-label="project.name">
-        <div class="folio-eyebrow"><span class="folio-case__identity"><span class="folio-case__number">0{{ i + 1 }} /</span> <strong>{{ project.name }}</strong></span><span class="folio-case__counter">Case {{ i + 1 }} of {{ copy.projects.length }}</span></div>
-        <img v-if="project.id === 'photolio'" class="photolio-cover-logo" :src="'/folio-photolio/brand.jpg'" alt="Photolio brand artwork" /><h2>{{ project.title }}</h2><p>{{ project.lead }}</p>
+      <BigChapter v-if="project.id === 'brookline'" :workflow-time="workflowTime" @navigate="jump"
+        @seek-workflow="railPlayer?.playFrom($event)" @fullscreen-workflow="railPlayer?.openFullscreen()" />
+      <MiaoOpening v-else-if="project.id === 'miaozhuang'" :lead="project.lead" @navigate="jump" />
+      <div v-else-if="project.id === 'xiedao-renaissance'" class="xiedao-opening folio-page" :data-label="project.name">
+        <XiedaoVisual :lead="project.lead" @navigate="jump" />
       </div>
-      <figure class="folio-stage folio-page" :data-label="project.name + ' / Visual'" :class="'folio-stage--' + project.id" data-reveal>
-        <PhotolioVisual v-if="project.id === 'photolio'" @navigate="jump" />
-        <MiaoPhones v-else-if="project.id === 'miaozhuang'" :screens="[1]" @image="image = $event" />
-        <H5AnimatedImage v-else-if="media[project.id]?.kind === 'image'" class="folio-image-trigger" :src="media[project.id].url" :alt="project.name"
-          fit="contain" cropped @click="image = media[project.id].url" />
-        <component v-else-if="media[project.id]?.kind === 'video'" :is="'button'" type="button" class="folio-video-cover"
-          :aria-label="'Fullscreen preview: ' + project.name" @click="video = { url: media[project.id].url, title: project.name }">
-          <component :is="'video'" class="folio-cover-video" :src="media[project.id].url" muted playsinline preload="metadata" data-media-autoplay="false" />
-          <span>Fullscreen preview ↗</span>
-        </component>
-        <component v-else :is="'button'" type="button" class="folio-stage__photo folio-image-trigger" :aria-label="'View image: ' + project.name" @click="image = projectCover(project.id)">
-          <img :src="projectCover(project.id)" alt="" loading="lazy" />
-        </component>
-        <figcaption v-if="project.id !== 'photolio' && project.id !== 'miaozhuang' && project.id !== 'xiedao-renaissance'">
-          <span>0{{ i + 1 }} / {{ project.name }}</span>
-          <component :is="'button'" type="button" v-if="media[project.id]?.kind === 'image'" @click="image = media[project.id].url">View image ↗</component>
-          <component :is="'button'" type="button" v-else-if="media[project.id]?.kind === 'video'" @click="video = { url: media[project.id].url, title: project.name }">View video ↗</component>
-          <a v-else-if="media[project.id]" :href="media[project.id].url" target="_blank" rel="noopener noreferrer">Open original ↗</a>
-          <span v-else>Composition study · {{ composition[i] }}</span>
-        </figcaption>
-      </figure>
+      <div v-else class="photolio-opening" :data-label="project.name">
+        <div class="folio-case__cover folio-pad folio-page" :data-label="project.name">
+          <div class="folio-eyebrow"><span class="folio-case__identity"><span class="folio-case__number">0{{ i + 1 }} /</span> <strong>{{ project.name }}</strong></span><span class="folio-case__counter">Case {{ i + 1 }} of {{ copy.projects.length }}</span></div>
+          <img class="photolio-cover-logo" :src="'/folio-photolio/brand.jpg'" alt="Photolio brand artwork" /><h2>{{ project.title }}</h2><p>{{ project.lead }}</p>
+        </div>
+        <figure class="folio-stage folio-page folio-stage--photolio" :data-label="project.name + ' / Visual'" data-reveal>
+          <PhotolioVisual @navigate="jump" />
+        </figure>
       </div>
-      <div v-if="project.id !== 'brookline'" :id="project.id + '-brief'" class="folio-brief folio-pad folio-page" :data-label="project.name + ' / Brief'">
+
+      <div v-if="project.id === 'photolio' || project.id === 'xiedao-renaissance'" :id="project.id + '-brief'" class="folio-brief folio-pad folio-page" :data-label="project.name + ' / Brief'">
         <div><h3>Brief</h3><p v-for="p in project.brief" :key="p">{{ p }}</p></div>
-        <div><h3>{{ project.responseLabel }}</h3><p v-for="p in project.response" :key="p">{{ p }}</p><p v-if="project.caption" class="folio-caption">{{ project.caption }}</p></div>
+        <div><h3>{{ project.responseLabel }}</h3><p v-for="p in project.response" :key="p">{{ p }}</p></div>
       </div>
-      <section v-for="(theme, j) in (project.id === 'xiedao-renaissance' ? [] : project.themes)" :id="project.id + '-theme-' + (j + 1)" :key="theme.heading" class="folio-theme folio-pad folio-page" :class="{ 'folio-theme--dark': j % 2 === 1 }" :data-label="theme.heading">
-        <div class="folio-theme__copy">
-          <div class="folio-theme__heading"><span class="folio-code">0{{ i + 1 }}.0{{ j + 1 }}</span><h3>{{ theme.heading }}</h3></div>
-          <div class="folio-theme__text">
-          <p v-for="p in theme.text" :key="p">{{ p }}</p>
-          <p class="folio-caption">{{ theme.caption }}</p>
-          <a v-if="project.id === 'photolio' && j === 2" class="photolio-link" href="/about.html?lang=en#about" target="_blank" rel="noopener">Explore the product website <span aria-hidden="true">↗</span></a>
-          <component :is="'button'" v-if="project.id === 'photolio' && j === 3" type="button" class="photolio-link" @click="openPhotolio = true">Open Photolio <span aria-hidden="true">↗</span></component>
-          </div>
-        </div>
-        <PhotolioMedia v-if="project.id === 'photolio'" :section="j" @image="image = $event" />
-        <MiaoPhones v-else-if="project.id === 'miaozhuang'" :screens="[[2,6],[7,8],[9]][j]" @image="image = $event" />
-        <div v-else class="folio-theme__visual" data-reveal>
-          <H5AnimatedImage v-if="media[project.id + '-' + (j + 1)]?.kind === 'image'" class="folio-image-trigger"
-            :src="media[project.id + '-' + (j + 1)].url" :alt="theme.heading" fit="contain" cropped
-            @click="image = media[project.id + '-' + (j + 1)].url" />
-          <component v-else-if="media[project.id + '-' + (j + 1)]?.kind === 'video'" :is="'button'" type="button" class="folio-video-cover"
-            :aria-label="'Fullscreen preview: ' + theme.heading" @click="video = { url: media[project.id + '-' + (j + 1)].url, title: theme.heading }">
-            <component :is="'video'" class="folio-cover-video" :src="media[project.id + '-' + (j + 1)].url" muted playsinline preload="metadata" data-media-autoplay="false" />
-            <span>Fullscreen preview ↗</span>
-          </component>
-          <component v-else :is="'button'" type="button" class="folio-theme__photo folio-image-trigger" :aria-label="'View image: ' + theme.heading" @click="image = themeImage(project.id, j)">
-            <img :src="themeImage(project.id, j)" alt="" loading="lazy" />
-          </component>
-        </div>
-      </section>
-      <XiedaoFeatures v-if="project.id === 'xiedao-renaissance'" :research="project.themes" @image="image = $event" />
-      <MiaoFeatures v-if="project.id === 'miaozhuang'" @image="image = $event" />
+
+      <template v-if="project.id === 'photolio'">
+        <FolioRailPage v-for="slide in photolioPages" :id="slide.id" :key="slide.id" :title="slide.title" :label="slide.label"
+          :ratio="photolioRatio(slide.id)">
+          <template #context><p class="folio-rail-page__context">Photolio</p></template>
+          <p v-for="p in slide.paragraphs" :key="p">{{ p }}</p>
+          <p v-if="slide.caption" class="folio-rail-page__note">{{ slide.caption }}</p>
+          <template v-if="slide.siteLink || slide.openApp" #actions>
+            <a v-if="slide.siteLink" href="/about.html?lang=en#about" target="_blank" rel="noopener">Explore the product website <span aria-hidden="true">↗</span></a>
+            <component v-if="slide.openApp" :is="'button'" type="button" @click="openPhotolio = true">Open app</component>
+          </template>
+        </FolioRailPage>
+      </template>
+      <XiedaoFeatures v-if="project.id === 'xiedao-renaissance'" :research="project.themes" />
+      <template v-if="project.id === 'miaozhuang'">
+        <FolioRailPage v-for="(scene, index) in renovationScenes" :id="scene.id" :key="scene.id" :title="scene.title"
+          :label="'MIAOZER / ' + scene.name" :aliases="index === 0 ? ['miaozhuang-brief', ...(scene.aliases ?? [])] : scene.aliases" film>
+          <template #context><p class="folio-rail-page__context"><time>{{ timeLabel(scene.from) }}</time>{{ scene.name }}</p></template>
+          <p>{{ scene.description }}</p>
+        </FolioRailPage>
+      </template>
       <div :id="project.id + '-details'" class="folio-details folio-pad folio-page" :data-label="project.name + ' / Details'"><h3>Project details</h3>
         <dl><div v-for="detail in project.details" :key="detail[0]"><dt>{{ detail[0] }}</dt><dd>{{ detail[1] }}</dd></div></dl>
-        <div v-if="project.id === 'photolio'" class="photolio-destinations"><a href="/about.html?lang=en#about" target="_blank" rel="noopener">Product website ↗</a><component :is="'button'" type="button" @click="openPhotolio = true">Open Photolio ↗</component><a href="/#/pages/personal/index" target="_blank" rel="noopener">Create a personal space ↗</a></div>
+        <details v-if="project.id === 'miaozhuang'" class="miao-project-brief">
+          <summary>Project brief and collaboration</summary>
+          <p v-for="paragraph in [...project.brief, ...project.response]" :key="paragraph">{{ paragraph }}</p>
+        </details>
+        <div v-if="project.id === 'photolio'" class="photolio-destinations"><a href="/about.html?lang=en#about" target="_blank" rel="noopener">Product website ↗</a><component :is="'button'" type="button" @click="openPhotolio = true">Open Photolio ↗</component></div>
         <div class="folio-affiliations" aria-label="Related organizations">
           <span>Related organizations</span>
           <strong v-for="organization in affiliations[project.id]" :key="organization.name" :class="{'folio-affiliation--wordmark':!organization.logo}" :data-organization="organization.name">
@@ -238,6 +279,34 @@ onUnmounted(() => {
       <PageActions :actions="[{ target: copy.projects[i + 1]?.id || 'archive', title: copy.projects[i + 1]?.name || ARCHIVE_TITLE, eyebrow: 'Continue', arrow: '↘' }]" @navigate="jump" />
       </div>
     </article>
+
+    <div v-if="presentation" class="folio-presentation" :class="'folio-presentation--' + presentation.project"
+      :style="{ clipPath: presentation.top || presentation.bottom ? `inset(${presentation.top}px 0 ${presentation.bottom}px)` : undefined }">
+      <RenovationFilm v-if="filmVisible" :page="presentation.page" @chapter="navigateFilm" />
+      <FolioProjectRail v-else-if="activeItem" :key="presentation.project" :items="currentReel" :selected="activeItem.id" @select="selectItem">
+        <template #default="{ item }">
+          <XiedaoRevision v-if="item.id === 'xiedao-renaissance-theme-1'" />
+          <PhotolioContinuity v-else-if="item.railFrame === 'server'" />
+          <template v-else-if="item.railFrame === 'dual-phone' && item.pair">
+            <figure v-for="shot in item.pair" :key="shot.url" class="folio-dual-phones__item">
+              <PhoneFrame>
+                <component :is="'button'" type="button" class="folio-reel-open" data-folio-cursor="dot"
+                  :aria-label="'View original image: ' + shot.title" @click="image = shot.url">
+                  <img :src="shot.url" :alt="shot.title" :width="shot.width" :height="shot.height" draggable="false" />
+                </component>
+              </PhoneFrame>
+              <figcaption>{{ shot.label }}</figcaption>
+            </figure>
+          </template>
+          <FolioReelVideo v-else-if="item.video" :key="item.id" ref="railPlayer" :src="item.video" :poster="item.url"
+            :title="item.title" :width="item.width" :height="item.height" @time="workflowTime = $event" />
+          <component v-else :is="'button'" type="button" class="folio-reel-open" data-folio-cursor="dot" :aria-label="'View original image: ' + item.title"
+            @click="image = item.url">
+            <img :src="item.url" :alt="item.title" :width="item.width" :height="item.height" draggable="false" />
+          </component>
+        </template>
+      </FolioProjectRail>
+    </div>
 
     <section v-if="labMode" id="media-samples" tabindex="-1" class="folio-samples folio-pad folio-page" data-label="Media samples">
       <div class="folio-eyebrow"><span>Reader test</span><span>Sample media</span></div>
@@ -268,12 +337,7 @@ onUnmounted(() => {
     <DesignLab v-if="labMode" @navigate="labNavigate" />
     <ArchiveReader v-if="!labMode" v-model:fullscreen="archiveFullscreen" />
 
-    <section v-if="!labMode" id="about" tabindex="-1" class="folio-about folio-pad folio-page" data-label="About">
-      <div class="folio-eyebrow"><span>06 / About</span><span>Yifang Wang</span></div>
-      <h2>About<span>.</span></h2>
-      <div><p v-for="p in copy.about" :key="p">{{ p }}</p><component :is="'button'" type="button" class="folio-outline" @click="reading = 'resume'">Open résumé <span aria-hidden="true">↗</span></component></div>
-      <footer><span>{{ copy.credit }}</span><component :is="'button'" type="button" @click="jump('top')">Back to top ↑</component></footer>
-    </section>
+    <FolioAbout v-if="!labMode" @resume="reading = 'resume'" @top="jump('top')" />
 
     <Transition name="folio-dialog">
       <SpaceDialog v-if="reading" :class="{ 'folio-fullscreen-dialog': reading === 'sample' }" :title="readingTitle" reader @close="reading = null">
@@ -286,7 +350,7 @@ onUnmounted(() => {
     </Transition>
     <div v-if="video" class="folio-video-dialog">
       <SpaceDialog :title="video.title" wide class="folio-fullscreen-dialog" @close="video = null">
-        <component :is="'video'" class="folio-player" :src="video.url" controls controlslist="nofullscreen" playsinline autoplay muted data-media-autoplay="false" />
+        <component :is="'video'" class="folio-player" :src="video.url" controls controlslist="nofullscreen" playsinline autoplay muted data-media-autoplay="false" @loadedmetadata="seekFullscreenVideo" />
         <template #footer><a :href="video.url" download target="_blank" rel="noopener noreferrer">Download video ↓</a></template>
       </SpaceDialog>
     </div>
@@ -298,3 +362,12 @@ onUnmounted(() => {
     </SpaceDialog>
   </main>
 </template>
+
+<style scoped>
+:is(.folio-case--xiedao-renaissance, .folio-case--brookline) :deep(.folio-affiliations > span),
+:is(.folio-case--xiedao-renaissance, .folio-case--brookline) :deep(.folio-page-actions__eyebrow) {
+  font: 650 .875rem/1.35 var(--folio-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+</style>

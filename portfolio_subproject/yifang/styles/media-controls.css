@@ -1,7 +1,7 @@
 /* Owner: media-controls. Change this surface only; layout locks cover other pages. */
-.folio-hover-hint { position:absolute; right:10px; top:10px; z-index:2; padding:5px 8px; background:#151713; color:#f6f4e9; font:600 11px/1.35 'Segoe UI',sans-serif; opacity:0; pointer-events:none; transition:opacity .18s ease; }
+.folio-hover-hint { position:absolute; right:10px; top:10px; z-index:2; padding:5px 8px; background:#141414; color:#ffffff; font:600 11px/1.35 'Segoe UI',sans-serif; opacity:0; pointer-events:none; transition:opacity .18s ease; }
 @media (hover:hover) and (pointer:fine) {
- .folio-image-trigger::after { content:"View full image ↗"; position:absolute; z-index:2; right:10px; top:10px; padding:5px 8px; background:#151713; color:#f6f4e9; font:600 11px/1.35 'Segoe UI',sans-serif; opacity:0; translate:0 -4px; pointer-events:none; transition:opacity .18s ease,translate .18s ease; }
+ .folio-image-trigger::after { content:"View full image ↗"; position:absolute; z-index:2; right:10px; top:10px; padding:5px 8px; background:#141414; color:#ffffff; font:600 11px/1.35 'Segoe UI',sans-serif; opacity:0; translate:0 -4px; pointer-events:none; transition:opacity .18s ease,translate .18s ease; }
  .folio-image-trigger:is(:hover,:focus-visible)::after { opacity:1; translate:0 0; }
 }
 .folio-site :is(.folio-stage__photo,.folio-sample-open).folio-image-trigger { position:relative; }

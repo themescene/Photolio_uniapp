@@ -21,6 +21,25 @@ assert.equal(await route.resolveContentDestination('a'),'/pages/album/index?id=a
 type=undefined;assert.equal(await route.resolveContentDestination('a'),'/pages/album/index?id=a');
 type='memory';assert.equal(await route.resolveContentDestination('a'),'/pages/group/index?id=a');
 fail=true;await assert.rejects(route.resolveContentDestination('a'),/offline/);
+const { projectJourney, journeySource } = load('src/features/album/journey.ts');
+const first = { key: '0:0', source: '/uploads/session/first.jpg', kind: 'image' };
+const added = { key: '1:0', source: '/uploads/session/new.jpg', kind: 'image' };
+const video = { key: '2:0', source: '/uploads/session/video.mp4', kind: 'video' };
+const projected = projectJourney({
+  stops: [{ label: 'First stop', date: '2024-08-02', items: [first, { ...added, source: '/uploads/session/deleted.jpg' }, first] }],
+  unassigned: [video],
+}, [first, added, video]);
+assert.equal(journeySource('https://example.test/uploads/session/%E6%81%A9%E6%96%BD.jpg', 'https://example.test'), '/uploads/session/恩施.jpg');
+assert.equal(projected.stops[0].items.length, 1);
+assert.equal(projected.unassigned[0], video);
+assert.equal(projected.unassigned[1], added);
+assert.equal(projected.hasNewMedia, true);
+const reordered = { ...first, key: '1:2' };
+const afterAppend = projectJourney({ stops: [{ label: 'First stop', items: [first] }], unassigned: [] }, [added, reordered]);
+assert.equal(afterAppend.stops[0].items[0], reordered);
+assert.equal(afterAppend.unassigned[0], added);
+const duplicate = projectJourney({ stops: [{ label: 'First stop', items: [first] }], unassigned: [] }, [reordered, { ...first, key: '2:2' }]);
+assert.equal(duplicate.stops.length, 0);
 const vue=require('vue'), pinia=require('pinia');pinia.setActivePinia(pinia.createPinia());const auth=vue.reactive({token:'a',user:{entitlements:['preset_links']}});
 const debug=load('src/stores/debug.ts',{'vue':vue,'pinia':pinia,'./auth':{useAuthStore:()=>auth}}).useDebugStore();
 assert.equal(debug.enabled,false);debug.setEnabled(true);assert.equal(debug.enabled,true);auth.token='b';await vue.nextTick();assert.equal(debug.enabled,false);auth.user.entitlements=[];debug.setEnabled(true);assert.equal(debug.enabled,false);

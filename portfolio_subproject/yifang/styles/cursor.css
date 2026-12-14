@@ -6,5 +6,6 @@
  .folio-cursor--visible { opacity:1; }
  /* Geometry is animated by useFolioCursor's single clock; CSS adds no second transition. */
  .folio-cursor--outline { background:transparent; border:2px solid #fff; }
+ .folio-cursor--plain { mix-blend-mode:normal; background:transparent; border:1.5px solid #6f96bc; }
 }
 @media (prefers-reduced-motion:reduce) { .folio-cursor { transition:none!important; } }

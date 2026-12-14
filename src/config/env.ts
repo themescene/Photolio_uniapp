@@ -20,6 +20,10 @@ export const VIDEO_UPLOAD_BASE = 'https://upload.hxiazi.com/api'
 /** 静态资源 / 上传文件直链域名 */
 export const STATIC_BASE = 'https://hxiazi.com'
 
+/** Attribution for the album timeline's offline place names. */
+export const GEONAMES_SOURCE_URL = 'https://www.geonames.org/export/'
+export const OPENSTREETMAP_SOURCE_URL = 'https://www.openstreetmap.org/copyright'
+
 /** 微信小程序 AppID（前端展示用；登录走 uni.login()，AppID 内置在 manifest） */
 export const WX_APPID = 'wx5ea018ce3dd2a6e5'
 

@@ -18,7 +18,7 @@ const widths=[654,653,654,655,653,653,654,654,654,653,655,653,654,655,654,653,65
 .miao-phones {display:flex; align-items:center; justify-content:center; gap:clamp(12px,3vw,40px); min-width:0; height:100%;}
 .miao-phone-item {container-type:inline-size; min-width:0; width:min(46%,calc((var(--folio-view) - 155px)*.49)); display:flex; flex-direction:column; gap:9px;}
 .folio-site .miao-phone[type="button"] {display:block; width:100%; padding:0; border:0; border-radius:0; background:transparent; overflow:visible; box-shadow:none;}
-.miao-phone-item figcaption {font:10px/1.35 'Courier New',monospace; text-transform:uppercase; letter-spacing:.04em;}
+.miao-phone-item figcaption {font:600 11px/1.35 var(--folio-sans); text-transform:uppercase; letter-spacing:.06em; font-variant-numeric:tabular-nums;}
 .miao-phones--single .miao-phone-item {width:min(70%,calc((var(--folio-view) - 140px)*.49));}
 @media (orientation:portrait) {.miao-phones {height:auto; align-items:start;} .miao-phone-item {width:min(46%, 210px);} .miao-phones--single .miao-phone-item {width:min(50%,180px);} }
 </style>

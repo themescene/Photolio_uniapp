@@ -15,7 +15,7 @@
 .folio-case--photolio .folio-details > .folio-page-actions {grid-row:4;}
 .folio-details > .folio-page-actions { --folio-actions-inline:var(--gutter); grid-column:1/-1; align-self:end; margin-inline:calc(-1 * var(--gutter)); margin-bottom:calc(-1 * var(--details-inset)); }
 .folio-affiliations { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:center; align-content:center; gap:14px 18px; border-top:1px solid var(--line); padding-top:20px; margin-top:10px; }
-.folio-affiliations > span { grid-column:1/-1; color:var(--space-muted); font:11px 'Courier New',monospace; }
+.folio-affiliations > span { grid-column:1/-1; color:var(--space-muted); font:600 12px/1.35 var(--folio-sans); letter-spacing:.08em; text-transform:uppercase; }
 .folio-affiliations > strong { display:flex; flex-direction:column; gap:12px; align-items:center; justify-content:center; min-height:120px; width:100%; border:0; padding:8px; font-size:clamp(14px,2vw,23px); letter-spacing:-.04em; }
 .folio-affiliations img { display:block; width:auto; height:88px; max-width:100%; max-height:88px; object-fit:contain; mix-blend-mode:multiply; }
 .folio-case--miaozhuang .folio-affiliations img {height:54px;max-width:170px;}

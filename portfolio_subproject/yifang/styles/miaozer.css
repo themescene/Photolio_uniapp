@@ -1,3 +1,23 @@
-.folio-case--miaozhuang .folio-stage .miao-phone-item figcaption {display:block; padding:0; border:0; text-align:left; font:10px/1.35 'Courier New',monospace; letter-spacing:.04em;}
-.folio-case--miaozhuang .folio-stage > .miao-phones {flex:1; padding:20px; min-height:0;}
-.folio-case--miaozhuang .folio-theme > .miao-phones {min-height:0;}
+﻿/* MIAOZER project details are the resting page after the timed recording. */
+#miaozhuang-details { grid-template-rows: auto auto minmax(0,1fr) auto; }
+#miaozhuang-details > .miao-project-brief { grid-row: 2; }
+#miaozhuang-details > .folio-affiliations { grid-row: 3; }
+#miaozhuang-details > .folio-page-actions { grid-row: 4; }
+.miao-project-brief {
+  grid-column: 1 / -1;
+  padding-block: 8px;
+  border-top: 1px solid var(--case-line);
+}
+.miao-project-brief summary { width: fit-content; cursor: pointer; font-weight: 650; }
+.miao-project-brief p { max-width: 72ch; padding-top: 9px; }
+#miaozhuang-details :is(.folio-affiliations > span,.folio-page-actions__eyebrow) {
+  font-family: inherit;
+  text-transform: none;
+  font-size: .87rem;
+}
+@media (orientation: portrait) {
+  #miaozhuang-details { grid-template-rows: auto auto auto minmax(0,1fr) auto; }
+  #miaozhuang-details > .miao-project-brief { grid-row: 3; }
+  #miaozhuang-details > .folio-affiliations { grid-row: 4; }
+  #miaozhuang-details > .folio-page-actions { grid-row: 5; }
+}

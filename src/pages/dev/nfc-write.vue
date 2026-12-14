@@ -9,7 +9,7 @@ import { t as uiText } from "@/i18n";
  * 流程（一次点开循环工作，商家每贴一张自动烧）：
  *   1) 「开始扫卡」→ getNFCAdapter().startDiscovery() + onDiscovered
  *   2) 卡贴上 → onDiscovered 触发，读 res.id → 14 hex UID
- *   3) 3 次重试链：GET /api/nfc-scheme?uid=xxx 拿永久 scheme
+ *   3) 3 次重试链：查询已有绑定并获取永久 scheme
  *      → Ndef.connect() → writeNdefMessage(records=URI+AAR) → close()
  *   4) 成功震动短一下 / 失败震动长；两个列表分类展示
  *   5) 「结束扫卡」→ stopDiscovery + offDiscovered
@@ -22,7 +22,7 @@ import { t as uiText } from "@/i18n";
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useAuthStore } from "@/stores/auth";
-import { fetchNfcScheme } from "@/api/nfc";
+import { fetchNfcScheme, resetNfcCard, resolveNfcUid } from "@/api/nfc";
 import { ApiError } from "@/api/request";
 import { logger } from "@/utils/logger";
 
@@ -150,23 +150,24 @@ const status = ref<Status>("idle");
 const statusText = ref("待启动");
 const currentUid = ref("");
 
-interface Result {
+interface WrittenCard {
   uid: string;
   ts: number;
-  scheme?: string;
-  reason?: string;
+  hasBinding: boolean;
 }
-const successList = ref<Result[]>([]);
-const failedList = ref<Result[]>([]);
+const successList = ref<WrittenCard[]>([]);
+const failedList = ref<{ uid: string; ts: number; reason: string }[]>([]);
+const resettingUid = ref("");
 
 // 防止商家不小心把同一张卡在同次扫描里重贴多遍
 const successUidSet = new Set<string>();
 
 // —— 核心烧卡逻辑 ——
-async function tryWrite(uid: string): Promise<void> {
-  if (!adapter.value) throw new Error("adapter 不可用");
-  const schemeRes = await fetchNfcScheme(uid);
-  const ndef = adapter.value.getNdef();
+async function tryWrite(uid: string): Promise<boolean> {
+  const activeAdapter = adapter.value;
+  if (!activeAdapter) throw new Error("adapter 不可用");
+  const [card, schemeRes] = await Promise.all([resolveNfcUid(uid), fetchNfcScheme(uid)]);
+  const ndef = activeAdapter.getNdef();
   await new Promise<void>((resolve, reject) => {
     ndef.connect({ success: resolve, fail: reject });
   });
@@ -175,13 +176,43 @@ async function tryWrite(uid: string): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       ndef.writeNdefMessage({ records, success: resolve, fail: reject });
     });
-    successList.value.unshift({ uid, ts: Date.now(), scheme: schemeRes.scheme });
+    // 写 NDEF 不会改变服务器按 UID 保存的绑定。
+    const hasBinding = card.status !== "empty";
+    successList.value.unshift({ uid, ts: Date.now(), hasBinding });
     successUidSet.add(uid);
+    return hasBinding;
   } finally {
     // close 失败不影响成功判定（有些卡断开时抖动就报错）
     await new Promise<void>((resolve) => {
       ndef.close({ success: resolve, fail: () => resolve() });
     });
+  }
+}
+
+async function resetBinding(card: WrittenCard) {
+  if (!hasEntitlement.value || resettingUid.value || !card.hasBinding) return;
+  const token = auth.token;
+  const uidTail = card.uid.slice(-4);
+  resettingUid.value = card.uid;
+  try {
+    const confirmed = await new Promise<boolean>((resolve, reject) => uni.showModal({
+      title: "重置这张卡？",
+      content: uiText("卡片尾号 {0}。重置并结束扫卡后，再碰一碰即可绑定。原内容仍保留。", uidTail),
+      confirmText: "确定",
+      cancelText: "返回",
+      success: result => resolve(result.confirm),
+      fail: reject,
+    }));
+    if (!confirmed || token !== auth.token || !hasEntitlement.value || !successList.value.includes(card)) return;
+    await resetNfcCard(card.uid);
+    card.hasBinding = false;
+    logger.info("[nfc-write] binding reset", { uidTail });
+    uni.showToast({ title: "已重置", icon: "success" });
+  } catch (error) {
+    logger.warn("[nfc-write] reset failed", { uidTail, error });
+    uni.showToast({ title: "重置失败", icon: "none" });
+  } finally {
+    resettingUid.value = "";
   }
 }
 
@@ -211,11 +242,11 @@ async function onCard(res: NfcDiscovered) {
   let lastErr = "";
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      await tryWrite(uid);
+      const hasBinding = await tryWrite(uid);
       // 成功
       uni.vibrateShort({ type: "medium" });
-      uni.showToast({ title: `${uid.slice(-6)} 已烧`, icon: "success", duration: 1500 });
-      logger.info("[nfc-write] 烧成功", { uid, attempt });
+      uni.showToast({ title: hasBinding ? "已写入，仍保留原绑定" : `${uid.slice(-6)} 已烧`, icon: hasBinding ? "none" : "success", duration: 1500 });
+      logger.info("[nfc-write] 烧成功", { uid, attempt, hasBinding });
       status.value = "scanning";
       statusText.value = "待下一张…";
       currentUid.value = "";
@@ -350,8 +381,16 @@ onUnmounted(() => {
       <view v-if="successList.length" class="section success-section">
         <text class="section-title">{{ uiText("成功 ·") }} {{ successList.length }} {{ uiText("张") }}</text>
         <view v-for="r in successList" :key="'s'+r.uid" class="row row-ok">
-          <text class="row-uid">{{ r.uid }}</text>
-          <text class="row-ts">{{ fmtTs(r.ts) }}</text>
+          <view class="row-line">
+            <text class="row-uid">{{ r.uid }}</text>
+            <text class="row-ts">{{ fmtTs(r.ts) }}</text>
+          </view>
+          <view class="row-line">
+            <text class="row-binding">{{ r.hasBinding ? uiText("已写入，仍保留原绑定") : uiText("待绑定，结束扫卡后再碰一碰") }}</text>
+            <view v-if="r.hasBinding" class="row-action" role="button" :aria-disabled="!!resettingUid" @tap="resetBinding(r)">
+              <text>{{ resettingUid === r.uid ? uiText("正在重置…") : uiText("重置绑定") }}</text>
+            </view>
+          </view>
         </view>
       </view>
 
@@ -463,6 +502,9 @@ onUnmounted(() => {
 .row-uid { font-family: monospace; font-size: t.$font-xs; color: t.$color-text; }
 .row-ts { font-size: 22rpx; color: t.$color-text-mute; }
 .row-reason { font-size: 22rpx; color: t.$color-danger; word-break: break-all; }
+.row-binding { font-size: t.$font-xs; color: t.$color-text-soft; }
+.row-action { padding: t.$spacing-1 t.$spacing-2; font-size: t.$font-xs; font-weight: t.$weight-bold; color: t.$color-accent; }
+.row-action[aria-disabled='true'] { opacity: .45; }
 
 .help {
   padding: t.$spacing-4;

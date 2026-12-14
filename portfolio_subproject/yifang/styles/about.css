@@ -1,20 +1,196 @@
-/* Owner: about. Change this surface only; layout locks cover other pages. */
-.folio-about { padding-block:clamp(54px,9vw,145px); }
-.folio-about h2 { font-size:clamp(54px,11vw,172px); line-height:.91; letter-spacing:-.045em; margin:24px 0 50px; }
-.folio-about h2 span { color:#5c7400; }
-.folio-about p { max-width:63ch; font-size:clamp(16px,1.65vw,21px); }
-.folio-about p+p { margin-top:16px; }
-.folio-about { background:#151713; color:#f6f4e9; padding-bottom:28px; }
-.folio-about h2 span { color:var(--acid); }
-.folio-about footer { display:flex; justify-content:space-between; gap:20px; border-top:1px solid #ffffff38; color:#c9c9ba; padding-top:18px; margin-top:clamp(45px,8vw,100px); font-size:13px; }
-@media (max-width:700px) {
- .folio-about footer { padding-right:44px; }
+/* Owner: about. Closing spread: narrative voice paired with resume ledger. */
+.folio-about {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(20px, 3.6dvh, 44px);
+  padding-block: clamp(22px, 4.2dvh, 52px) clamp(16px, 2.8dvh, 28px);
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, .13) 1px, transparent 1.2px) 0 0 / 56px 56px,
+    #1c1c1c;
+  color: #ffffff;
 }
-.folio-about { align-content:start; padding-block:var(--folio-section-pad); }
-.folio-about p { max-width:62ch; }
-@media (orientation:landscape) and (max-height:900px) {
- .folio-about { padding-block:clamp(20px,4dvh,36px); }
- .folio-about h2 { font-size:clamp(54px,14dvh,126px); margin-block:16px 24px; }
- .folio-about p { max-width:76ch; font-size:clamp(16px,2.5dvh,21px); }
- .folio-about footer { margin-top:clamp(24px,4dvh,36px); padding-top:14px; }
+.folio-about > .folio-eyebrow { color: #969ba3; }
+.folio-about__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(28px, 5.2vw, 92px);
+  min-width: 0;
+}
+.folio-about__story,
+.folio-about__ledger { min-width: 0; }
+.folio-about__heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(13px, 1.45vw, 22px);
+  margin-bottom: clamp(18px, 3.1dvh, 32px);
+}
+.folio-about__heading .folio-emblem {
+  width: clamp(40px, min(4vw, 6dvh), 56px);
+  height: clamp(40px, min(4vw, 6dvh), 56px);
+  translate: 0 -.03em;
+}
+.folio-about h2 {
+  font-size: clamp(36px, min(5.4vw, 8.6dvh), 86px);
+  font-weight: 800;
+  line-height: .94;
+  letter-spacing: -.048em;
+}
+.folio-about h2 span { color: var(--acid); }
+.folio-about__bio p {
+  max-width: 54ch;
+  color: #b8bcc2;
+  font-size: clamp(14px, min(1.06vw, 1.92dvh), 16px);
+  line-height: 1.62;
+}
+.folio-about__bio p + p { margin-top: clamp(10px, 1.6dvh, 16px); }
+.folio-about__bio p.folio-about__lead {
+  max-width: 46ch;
+  color: #ffffff;
+  font-size: clamp(16.5px, min(1.4vw, 2.38dvh), 20.5px);
+  font-weight: 450;
+  line-height: 1.48;
+}
+.folio-about__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 26px;
+  margin-top: clamp(20px, 3.4dvh, 38px);
+}
+.folio-site .folio-about__resume[type="button"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, .36);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 640;
+  letter-spacing: .01em;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.folio-site .folio-about__resume[type="button"]:hover {
+  background: var(--acid);
+  border-color: var(--acid);
+  color: #111111;
+}
+.folio-about__email {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #d8dce2;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: #ffffff44;
+  text-underline-offset: 5px;
+  transition: color .2s ease, text-decoration-color .2s ease;
+}
+.folio-about__email:hover { color: var(--acid); text-decoration-color: var(--acid); }
+
+.folio-about__ledger {
+  display: grid;
+  gap: clamp(16px, 2.8dvh, 30px);
+  align-content: center;
+}
+.folio-about__group h3 {
+  margin-bottom: clamp(7px, 1.1dvh, 11px);
+  color: var(--acid);
+  font: 600 11.5px/1.3 var(--folio-sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.folio-about__group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #ffffff24;
+}
+.folio-about__group li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding-block: clamp(7px, 1.15dvh, 12px);
+  border-bottom: 1px solid #ffffff1a;
+}
+.folio-about__item-main strong {
+  display: block;
+  color: #ffffff;
+  font-size: clamp(13.5px, min(1.06vw, 1.85dvh), 15.5px);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.folio-about__item-main span {
+  display: block;
+  margin-top: 2px;
+  color: #9ea3ab;
+  font-size: clamp(12px, min(.9vw, 1.6dvh), 13.5px);
+  line-height: 1.38;
+}
+.folio-about__period {
+  color: #8c9199;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.folio-about__practice { border-top: 1px solid #ffffff24; }
+.folio-about__practice > div {
+  display: grid;
+  grid-template-columns: minmax(118px, .34fr) minmax(0, 1fr);
+  gap: 4px 14px;
+  padding-block: clamp(7px, 1.05dvh, 11px);
+  border-bottom: 1px solid #ffffff1a;
+  font-size: clamp(12.5px, min(.92vw, 1.65dvh), 13.5px);
+  line-height: 1.45;
+}
+.folio-about__practice dt { color: #eceef2; font-weight: 620; }
+.folio-about__practice dd { color: #9ea3ab; }
+
+.folio-about footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #ffffff24;
+  padding-top: 14px;
+  color: #a3a8b0;
+  font-size: 13px;
+}
+.folio-site .folio-about__top[type="button"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  flex-shrink: 0;
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.folio-site .folio-about__top[type="button"]:hover { color: var(--acid); }
+
+@media (max-width: 960px), (orientation: portrait) {
+  .folio-about {
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    gap: 28px;
+    padding-block: clamp(24px, 4dvh, 42px) 24px;
+  }
+  .folio-about__grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+  }
+  .folio-about__bio p.folio-about__lead { font-size: clamp(16px, 4.1vw, 20px); }
+  .folio-about__bio p { font-size: clamp(14px, 3.5vw, 16px); }
+  .folio-about__actions { margin-top: 22px; }
+  .folio-about footer { flex-wrap: wrap; gap: 10px 16px; }
+}
+@media (max-width: 440px) {
+  .folio-about__group li { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .folio-about__practice > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 }

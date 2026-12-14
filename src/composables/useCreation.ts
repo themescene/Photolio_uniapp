@@ -58,6 +58,7 @@ export type CreationPhase =
 
 interface PreparedImage {
   localPath: string
+  fromWebHandoff?: boolean
   imageUrl: string          // 后端返回 URL（上传完成后填）
   thumbnailUrl: string
   visualTags: string[]
@@ -395,9 +396,10 @@ export function useCreation() {
    *   最终写进 episode.images[i].original_filename 供 album 列表视图展示
    */
   function prepareImages(localPaths: string[], nameMap?: Record<string, string>) {
-    if (!localPaths.length) return
+    const imported = new Map(prepared.value.filter(item => item.fromWebHandoff).map(item => [item.localPath, item]))
+    if (!localPaths.length) { prepared.value = []; return }
     sessionId.value = roundApi.newSessionId()
-    prepared.value = localPaths.map((p) => ({
+    prepared.value = localPaths.map((p) => imported.get(p) || ({
       localPath: p,
       imageUrl: '',
       thumbnailUrl: '',
@@ -449,9 +451,29 @@ export function useCreation() {
       count: prepared.value.length, concurrency, originalQuality: _originalQuality,
     })
     void _runQueue(
-      prepared.value.map((_, i) => i), concurrency,
-      (i) => _runOnePrepare(prepared.value[i], i, /* skipAnalyze */ true),
+      prepared.value.map((item, index) => ({ item, index })).filter(({ item }) => !item.uploadDone), concurrency,
+      ({ item, index }) => _runOnePrepare(item, index, /* skipAnalyze */ true),
     )
+  }
+
+  function acceptWebUploads(items: import('@/api/uploadHandoff').HandoffMedia[]) {
+    if (!sessionId.value) sessionId.value = roundApi.newSessionId()
+    for (const item of items) {
+      if (item.kind === 'image' && item.image_url && !prepared.value.some(photo => photo.imageUrl === item.image_url)) {
+        prepared.value.push({
+          localPath: item.image_url, imageUrl: item.image_url, thumbnailUrl: item.thumbnail_url || item.image_url,
+          fromWebHandoff: true, uploadDone: true, analyzeDone: true, visualTags: [], ocrText: '',
+          originalFilename: item.original_filename, sizeBytes: item.size_bytes, takenAt: item.taken_at,
+          hasGps: item.has_gps, cameraModel: item.camera_model,
+        })
+      } else if (item.kind === 'video' && item.video_url && !videos.value.some(video => video.videoUrl === item.video_url)) {
+        videos.value.push({
+          localPath: item.video_url, videoUrl: item.video_url, thumbnailUrl: item.thumbnail_url,
+          uploadDone: true, uploadProgress: 100, transcoding: false, analyzeDone: true, visualTags: [], ocrText: '',
+          originalFilename: item.original_filename, sizeBytes: item.size_bytes, takenAt: item.taken_at,
+        })
+      }
+    }
   }
 
   /**
@@ -975,6 +997,7 @@ export function useCreation() {
     stageMessage,
     savedShare,
     prepareImages,
+    acceptWebUploads,
     addImage,
     removeImage,
     addVideo,

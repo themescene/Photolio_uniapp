@@ -5,8 +5,8 @@ import type { PortfolioImage } from './media'
 const geometry = { width: 1000, height: 540, cardWidth: 300, cardHeight: 480, step: 340 }
 function wrap(value: number, count: number) { return count ? ((value % count) + count) % count : 0 }
 const props = defineProps<{ images: PortfolioImage[] }>()
-const images = computed(() => props.images.slice(0, 10))
-const rotation = ref(Math.floor(Math.random() * Math.max(1, images.value.length)))
+const images = computed(() => props.images)
+const rotation = ref(0)
 const displayedRotation = ref(rotation.value)
 const dragging = ref(false)
 const face = ref<HTMLElement | null>(null)
@@ -17,8 +17,13 @@ let frame = 0
 let pointer: number | undefined
 let capture: HTMLElement | undefined
 let initial = 0
-let startX = 0, moved = false
+let startX = 0, startY = 0, moved = false
 const index = computed(() => wrap(Math.round(rotation.value), images.value.length))
+const activeCaption = computed(() => {
+  const raw = images.value[index.value]?.title ?? ''
+  const cut = raw.indexOf(' · ')
+  return cut === -1 ? { project: '', subject: raw } : { project: raw.slice(0, cut), subject: raw.slice(cut + 3) }
+})
 const reduceMotion = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-motion: reduce)') : undefined
 onMounted(() => {
   if (!face.value || !caption.value) return
@@ -65,6 +70,7 @@ function down(event: PointerEvent) {
   pointer = event.pointerId
   capture = event.currentTarget as HTMLElement
   startX = event.clientX
+  startY = event.clientY
   rotation.value = displayedRotation.value
   initial = displayedRotation.value
   moved = false
@@ -74,8 +80,9 @@ function down(event: PointerEvent) {
 function move(event: PointerEvent) {
   if (event.pointerId !== pointer) return
   const dx = event.clientX - startX
-  if (Math.abs(dx) > 5) moved = true
-  if (moved && fit.value > 0) rotation.value = initial - dx / (geometry.step * fit.value)
+  const dy = event.clientY - startY
+  if (Math.max(Math.abs(dx), Math.abs(dy)) > 5) moved = true
+  if (moved && Math.abs(dx) > Math.abs(dy) && fit.value > 0) rotation.value = initial - dx / (geometry.step * fit.value)
 }
 function up(event: PointerEvent) {
   if (event.pointerId !== pointer) return
@@ -85,6 +92,9 @@ function up(event: PointerEvent) {
   if (capture?.hasPointerCapture(event.pointerId)) capture.releasePointerCapture(event.pointerId)
   capture = undefined
 }
+function advanceFromKeyboard(event: MouseEvent) {
+  if (event.detail === 0) rotation.value++
+}
 </script>
 
 <template>
@@ -92,7 +102,7 @@ function up(event: PointerEvent) {
     <component :is="'button'" ref="face" type="button" class="folio-wheel__face" :class="{ 'folio-wheel__face--dragging': dragging }"
       aria-label="Image carousel. Click to advance, drag horizontally, or use the arrow keys."
       @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up"
-      @click="event => { if (event.detail === 0) rotation++ }"
+      @click="advanceFromKeyboard"
       @keydown.left.prevent="rotation--" @keydown.right.prevent="rotation++">
       <span class="folio-wheel__viewport" :style="{ height: geometry.height * fit + 'px' }" aria-hidden="true">
         <span class="folio-wheel__strip" :style="{ width: geometry.width + 'px', height: geometry.height + 'px', transform: `translate(-50%,-50%) scale(${fit})` }">
@@ -100,9 +110,16 @@ function up(event: PointerEvent) {
             :class="{ 'folio-wheel__card--active': i === index }" :style="cardStyle(i)"><ProjectImage :item="item" /></span>
         </span>
       </span>
-      <span ref="caption" class="folio-wheel__caption" aria-live="polite"><span>{{ images[index]?.title }}</span><span>{{ index + 1 }} / {{ images.length }}</span></span>
+      <span ref="caption" class="folio-wheel__caption" :data-project="images[index]?.project" aria-live="polite">
+        <span class="folio-wheel__title">
+          <strong v-if="activeCaption.project" class="folio-wheel__project">{{ activeCaption.project }}</strong>
+          <span v-if="activeCaption.project" class="folio-sr"> — </span>
+          <span class="folio-wheel__subject">{{ activeCaption.subject }}</span>
+        </span>
+        <span class="folio-wheel__count">{{ index + 1 }} / {{ images.length }}</span>
+      </span>
       <span class="folio-hover-hint" aria-hidden="true">Drag to browse · Click to advance</span>
     </component>
-    <div class="folio-wheel__center"><slot /></div>
+    <div v-if="$slots.default" class="folio-wheel__center"><slot /></div>
   </div>
 </template>

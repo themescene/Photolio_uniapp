@@ -15,7 +15,7 @@ import { t as uiText } from "@/i18n";
  *   POST /share/<id>/album-download  → { zip_url, file_count }
  */
 import { ref, computed, onMounted, watch } from "vue";
-import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
+import { onLoad, onShareAppMessage, onShow } from "@dcloudio/uni-app";
 import { storeToRefs } from "pinia";
 import {
   fetchShare, fetchPermissions, requestAlbumBatchDownload, updateSharePermissions,
@@ -30,6 +30,11 @@ import PermissionSheet from "@/components/PermissionSheet.vue";
 // #ifdef H5
 import H5ImagePreview from "@/components/H5ImagePreview.vue";
 // #endif
+// #ifdef H5 || MP-WEIXIN
+import AlbumJourney from "@/components/AlbumJourney.vue";
+import type { AlbumJourneyResult } from "@/api/albumJourney";
+import { journeySource } from "@/features/album/journey";
+// #endif
 import * as mediaCache from "@/utils/mediaCache";
 import { useVideoStallDetector } from "@/composables/useVideoStallDetector";
 import { ensurePrivacyAuthorized } from "@/utils/privacy";
@@ -37,11 +42,36 @@ import { STATIC_BASE, H5_PICK_MAX } from "@/config/env";
 import { explainChatFileSourceOnce } from "@/utils/chat-file-hint";
 import { useAuthStore } from "@/stores/auth";
 import type { ShareDetail } from "@/types";
+// #ifdef MP-WEIXIN
+import { useMiniUploadHandoff } from "@/composables/useMiniUploadHandoff";
+// #endif
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
+// #ifdef MP-WEIXIN
+const webpageAppend = useMiniUploadHandoff();
+const { busy: webAppending } = webpageAppend;
+function appendThroughWeb() {
+  if (!canContribute.value || appendProgress.value.visible || webAppending.value) return;
+  if (!authStore.isLoggedIn) {
+    uni.navigateTo({ url: "/pages/auth/login" });
+    return;
+  }
+  const album = shareId.value;
+  void webpageAppend.start("album", { image_limit: 100, video_limit: 10 }, async items => {
+    if (album !== shareId.value || !canContribute.value) throw new Error("Album or access changed");
+    const newMedia = items.flatMap((item, index) => {
+      const url = item.kind === "video" ? item.video_url : item.image_url;
+      if (!url) return [];
+      const { kind, video_url: _video, image_url: _image, ...metadata } = item;
+      return [{ ...metadata, image_url: url, media_type: kind, display_order: 999 + index }];
+    });
+    if (!newMedia.length || !await _saveAppendedAlbumMedia(newMedia, newMedia.length, 0)) throw new Error("Album append failed");
+  });
+}
+// #endif
 
-type ViewMode = "grid3" | "grid6" | "list";
+type ViewMode = "grid3" | "grid6" | "list" | "journey";
 
 const shareId = ref("");
 const share = ref<ShareDetail | null>(null);
@@ -49,6 +79,13 @@ const permissions = ref<EditPermissions | null>(null);
 const loading = ref(true);
 const errorMsg = ref("");
 const viewMode = ref<ViewMode>("grid3");
+// #ifdef H5 || MP-WEIXIN
+const journeyOpened = ref(false);
+const journeyRefreshKey = ref(0);
+const journeyResult = ref<AlbumJourneyResult | null>(null);
+const journeyAvailable = computed(() => (share.value?.share_type || permissions.value?.share_type) === "album");
+watch(() => [shareId.value, authStore.token], () => { journeyResult.value = null; });
+// #endif
 
 const selectionMode = ref(false);
 const selected = ref<Set<string>>(new Set());
@@ -108,6 +145,10 @@ interface AlbumMedia {
          · 删除时按 episode_id 分组，逐 episode 减 images 再 PUT */
   episode_id?: number;
   episode_author_id?: string;
+  // #ifdef H5 || MP-WEIXIN
+  journeyKey: string;
+  journeySource: string;
+  // #endif
 }
 
 // 2026-07-13：本地缓存优先 —— 本机上传过的媒体直接读 uni.saveFile 存的 wxfile://xxx，
@@ -154,15 +195,15 @@ function _gridThumb(rawImageUrl: string, thumbnailUrl?: string): string {
 const mediaList = computed<AlbumMedia[]>(() => {
   const eps = share.value?.report?.episodes || [];
   if (!eps.length) return [];
-  const imgs: Array<{ raw: unknown; epId?: number; epAuthor?: string }> = [];
-  for (const ep of eps) {
+  const imgs: Array<{ raw: unknown; epId?: number; epAuthor?: string; key: string }> = [];
+  for (const [episodeIndex, ep] of eps.entries()) {
     const epTyped = ep as { episode_id?: number; author_id?: string; images?: unknown[] };
-    for (const raw of (epTyped?.images ?? [])) {
-      imgs.push({ raw, epId: epTyped.episode_id, epAuthor: epTyped.author_id });
+    for (const [imageIndex, raw] of (epTyped?.images ?? []).entries()) {
+      imgs.push({ raw, epId: epTyped.episode_id, epAuthor: epTyped.author_id, key: `${episodeIndex}:${imageIndex}` });
     }
   }
   return imgs
-    .map(({ raw, epId, epAuthor }): AlbumMedia | null => {
+    .map(({ raw, epId, epAuthor, key }): AlbumMedia | null => {
       const it = raw;
       const x = it as {
         image_url?: string;
@@ -192,6 +233,10 @@ const mediaList = computed<AlbumMedia[]>(() => {
         camera_model: x.camera_model,
         episode_id: epId,
         episode_author_id: epAuthor,
+        // #ifdef H5 || MP-WEIXIN
+        journeyKey: key,
+        journeySource: journeySource(rawUrl),
+        // #endif
       };
     })
     .filter((x): x is AlbumMedia => !!x);
@@ -223,11 +268,22 @@ function onThumbError(e: Event) {
   const id = (e as unknown as {
     currentTarget?: { dataset?: { itemId?: string } }
   })?.currentTarget?.dataset?.itemId;
-  if (!id || thumbFailed.value.has(id)) return;
+  if (id) markThumbFailed(id);
+}
+
+function markThumbFailed(id: string) {
+  if (thumbFailed.value.has(id)) return;
   logger.warn("[album] 缩略图加载失败，回落原图", { url: id });
   thumbFailed.value.add(id);
   thumbFailed.value = new Set(thumbFailed.value);   // Set mutate 不触发响应
 }
+
+// #ifdef H5 || MP-WEIXIN
+const journeyMedia = computed(() => mediaList.value.map(item => ({
+  key: item.journeyKey, source: item.journeySource, url: item.url, thumbnail: thumbSrc(item),
+  title: item.original_filename || "", kind: item.media_type,
+})));
+// #endif
 
 // ═══════════════════════════════════════════════════════════════════════
 // 视口窗口化（2026-09-14 用户规格：「页面之外超过半个屏幕就不加载」）
@@ -261,6 +317,9 @@ async function loadAlbum() {
   try {
     share.value = await fetchShare(shareId.value);
     permissions.value = await fetchPermissions(shareId.value).catch(() => null);
+    // #ifdef H5 || MP-WEIXIN
+    if (!journeyAvailable.value && viewMode.value === "journey") switchView("grid3");
+    // #endif
     // 2026-07-14：来自 share/play「下载媒体」入口 → 直接进选择态 + 全选
     if (autoSelectAll.value && mediaList.value.length > 0) {
       selectionMode.value = true;
@@ -298,6 +357,9 @@ const autoSelectAll = ref(false);
 onLoad((opt) => {
   shareId.value = (opt?.id as string) || "";
   autoSelectAll.value = String((opt as { select?: string })?.select || "") === "1";
+  // #ifdef H5 || MP-WEIXIN
+  if (opt?.view === "journey") switchView("journey");
+  // #endif
   if (!shareId.value) {
     loading.value = false;
     errorMsg.value = "缺少 id 参数";
@@ -305,6 +367,10 @@ onLoad((opt) => {
   }
   loadAlbum();
 });
+
+// #ifdef H5 || MP-WEIXIN
+onShow(() => { ++journeyRefreshKey.value; });
+// #endif
 
 onMounted(() => {
   try { uni.hideTabBar({ animation: false, fail: () => {} }); } catch { /* h5 */ }
@@ -318,6 +384,9 @@ function goBack() {
 
 function switchView(v: ViewMode) {
   viewMode.value = v;
+  // #ifdef H5 || MP-WEIXIN
+  if (v === "journey") journeyOpened.value = true;
+  // #endif
 }
 
 function toggleSelection() {
@@ -343,7 +412,7 @@ function closeVideoPlayer() {
   playingVideoPoster.value = "";
 }
 
-function toggleSelect(url: string) {
+function toggleSelect(url: string, orderedImages?: string[]) {
   // 长按后 mp-weixin 会立刻再触发 tap；拦住这个假触发
   if (_justLongPressed) return;
   // 2026-09-15：手机 Edge 首次点击图不弹预览 bug 的诊断日志（用户切桌面版再切回来就好了）。
@@ -362,7 +431,7 @@ function toggleSelect(url: string) {
     // 只 render 当前图 → 不撞 h2 上限 → 无边界灰、无限翻。
     // 前史：188 崩 → 窗口 ±10 用户报"左灰" → ±20 用户仍报"翻 20 张卡住" → 根治。
     // mp-weixin 继续走 uni.previewImage（微信原生预览不是 h2 batch fetch，无此问题）。
-    const allUrls = mediaList.value.filter((mm) => mm.media_type === "image").map((mm) => mm.url);
+    const allUrls = orderedImages || mediaList.value.filter((mm) => mm.media_type === "image").map((mm) => mm.url);
     const curIdx = allUrls.indexOf(url);
     logger.info("[album] preview open", {
       current: url, curIdx, totalCount: allUrls.length,
@@ -685,12 +754,21 @@ async function onAddMore() {
     uni.showToast({ title: "该画匣子暂不允许追加", icon: "none" });
     return;
   }
+  // #ifdef MP-WEIXIN
+  if (webAppending.value || appendProgress.value.visible) return;
+  uni.showActionSheet({
+    itemList: [uiText("从手机相册选择"), uiText("在小程序内上传原图或视频")],
+    success: ({ tapIndex }) => { if (tapIndex === 1) appendThroughWeb(); else void _pickFromAlbum(); },
+  });
+  // #endif
+  // #ifndef MP-WEIXIN
   // 2026-09-17 契约翻转（用户明确决策）：**不再推 chooseMessageFile**（"从聊天文件选"
   // 入口太抽象，用户报"选个聊天对话后显示无内容"—— chooseMessageFile 打开的是"用户微信
   // 聊天里以文件形式发过的文件"不是相册，没发过就是空，正常但反直觉）。改成：**直接走
   // chooseMedia sizeType=['original'] 相册原图模式**。EXIF 保不住就算了不要求。
   // 大批量上传的场景引导用户去 h5 网页版（[R14 契约更新] 已同步 CLAUDE.md）。
   await _pickFromAlbum();
+  // #endif
 }
 
 async function _pickFromAlbum() {
@@ -968,7 +1046,10 @@ async function _appendMediaToAlbum(
     uni.showToast({ title: "全部追加失败", icon: "none", duration: 2500 });
     return;
   }
+  await _saveAppendedAlbumMedia(newMedia, ok, fail);
+}
 
+async function _saveAppendedAlbumMedia(newMedia: Array<Record<string, unknown>>, ok: number, fail: number) {
   // 2026-09-16：按 backend 契约分流 —— episode.author_id 校验只允许 author 改自己 episode 的 images。
   //   owner    → update-share episode_patch（改自己那 episode[0].images）
   //   非 owner → append-section 建**新 episode**，author_id 自动 = 该用户，image 直接放新 episode
@@ -981,10 +1062,12 @@ async function _appendMediaToAlbum(
     try {
       await beginEdit(shareId.value);
       lockAcquired = true;
-      const eps = share.value?.report?.episodes || [];
+      const currentAlbum = await fetchShare(shareId.value);
+      const eps = currentAlbum.report?.episodes || [];
       const ep0 = eps[0] as { episode_id?: number | null; images?: unknown[] } | undefined;
       const currentImages = (ep0?.images || []) as Array<Record<string, unknown>>;
-      const merged = [...currentImages, ...newMedia];
+      const currentUrls = new Set(currentImages.map(item => item.image_url));
+      const merged = [...currentImages, ...newMedia.filter(item => !currentUrls.has(item.image_url))];
       await updateShare(shareId.value, {
         episode_patch: {
           episode_id: ep0?.episode_id,
@@ -998,12 +1081,14 @@ async function _appendMediaToAlbum(
         uni.showToast({ title: `${ok} 个成功 · ${fail} 个失败`, icon: "none", duration: 3000 });
       }
       await loadAlbum();
+      return true;
     } catch (e) {
       appendProgress.value = { ...appendProgress.value, visible: false };
       logger.warn("[album-append] owner update-share failed", e);
       const errMsg = e instanceof ApiError ? e.message : "";
       const friendly = /他人正在编辑|编辑锁/i.test(errMsg) ? errMsg : (errMsg || "追加保存失败");
       uni.showToast({ title: friendly, icon: "none", duration: 3000 });
+      return false;
     } finally {
       if (lockAcquired) {
         try { await endEdit(shareId.value); } catch { /* ignore */ }
@@ -1012,11 +1097,14 @@ async function _appendMediaToAlbum(
   } else {
     // 非 owner：append-section 建独立 episode（author_id 自动 = 该用户，不动 owner 的 episode）
     try {
-      await appendShareSection(shareId.value, {
+      const latest = await fetchShare(shareId.value);
+      const savedUrls = new Set(latest.report?.episodes?.flatMap(episode => episode.images?.map(image => image.image_url) || []));
+      const missing = newMedia.filter(item => typeof item.image_url === "string" && !savedUrls.has(item.image_url));
+      if (missing.length) await appendShareSection(shareId.value, {
         template_id: "reflection",
         display_name: "",
         copywriting: { h1: "", h2: "", body: "" },
-        images: newMedia,
+        images: missing,
       });
       appendProgress.value = { ...appendProgress.value, visible: false };
       if (fail === 0) {
@@ -1025,11 +1113,13 @@ async function _appendMediaToAlbum(
         uni.showToast({ title: `${ok} 个成功 · ${fail} 个失败`, icon: "none", duration: 3000 });
       }
       await loadAlbum();
+      return true;
     } catch (e) {
       appendProgress.value = { ...appendProgress.value, visible: false };
       logger.warn("[album-append] non-owner append-section failed", e);
       const errMsg = e instanceof ApiError ? e.message : "";
       uni.showToast({ title: errMsg || "追加失败", icon: "none", duration: 3000 });
+      return false;
     }
   }
 }
@@ -1069,7 +1159,10 @@ async function onSavePermissions(payload: { scope: 0 | 1 | 2 | 3; level: 0 | 1 |
   }
 }
 function onCopyAlbumLink() {
-  const link = `${STATIC_BASE}/album/${shareId.value}`;
+  const id = encodeURIComponent(shareId.value);
+  const link = viewMode.value === "journey"
+    ? `${STATIC_BASE}/#/pages/album/index?id=${id}&view=journey`
+    : `${STATIC_BASE}/album/${id}`;
   uni.setClipboardData({
     data: link,
     success: () => uni.showToast({ title: "链接已复制", icon: "success" }),
@@ -1084,7 +1177,7 @@ function onInviteToAlbum() {
 
 onShareAppMessage(() => ({
   title: `「${albumTitle.value}」· 相册`,
-  path: `/pages/album/index?id=${encodeURIComponent(shareId.value)}`,
+  path: `/pages/album/index?id=${encodeURIComponent(shareId.value)}${viewMode.value === "journey" ? "&view=journey" : ""}`,
   imageUrl: mediaList.value[0]?.thumbnail_url || mediaList.value[0]?.url || "",
 }));
 
@@ -1137,6 +1230,13 @@ function formatTaken(raw?: string): string {
             <view class="vs-list-bar" />
           </view>
         </view>
+        <!-- #ifdef H5 || MP-WEIXIN -->
+        <view v-if="journeyAvailable" class="vs-item vs-journey" :class="{ active: viewMode === 'journey' }" role="button" tabindex="0"
+          :aria-label="uiText('旅途足迹')" :aria-pressed="viewMode === 'journey'" :title="uiText('旅途足迹')"
+          @click="switchView('journey')" @keydown.enter="switchView('journey')" @keydown.space.prevent="switchView('journey')">
+          <SvgIcon name="pin" size="30rpx" />
+        </view>
+        <!-- #endif -->
       </view>
     </view>
 
@@ -1156,10 +1256,16 @@ function formatTaken(raw?: string): string {
       class="scroll"
       :scroll-with-animation="false"
     >
+      <!-- #ifdef H5 || MP-WEIXIN -->
+      <AlbumJourney v-if="journeyAvailable && journeyOpened" v-show="viewMode === 'journey'"
+        v-model:result="journeyResult" :album-id="shareId" :active="viewMode === 'journey'" :media="journeyMedia"
+        :can-edit="!!permissions?.can_edit" :refresh-key="journeyRefreshKey"
+        :selection-mode="selectionMode" :selected="selected" @pick="toggleSelect" @hold="onCellLongPress" @thumbnail-error="markThumbFailed" />
+      <!-- #endif -->
       <!-- Grid 3 / Grid 6：v-for 直接遍历 mediaList，CSS grid + aspect-ratio 自撑
            单元格高度。<image lazy-load> 交给平台按需加载，无窗口化逻辑。 -->
       <view
-        v-if="viewMode !== 'list'"
+        v-if="viewMode === 'grid3' || viewMode === 'grid6'"
         class="grid"
         :class="viewMode === 'grid3' ? 'grid-3' : 'grid-6'"
       >
@@ -1190,7 +1296,7 @@ function formatTaken(raw?: string): string {
       </view>
 
       <!-- List：显示文件名 + 大小 -->
-      <view v-else class="list-view">
+      <view v-else-if="viewMode === 'list'" class="list-view">
         <view
           v-for="m in mediaList" :key="m.url"
           class="list-row"
@@ -1398,6 +1504,7 @@ function formatTaken(raw?: string): string {
   background: t.$color-accent;
   color: t.$color-text-invert;
 }
+.vs-journey.active :deep(.svg-icon) { filter: brightness(0) invert(1); }
 .vs-list-icon {
   width: 32rpx;
   height: 20rpx;

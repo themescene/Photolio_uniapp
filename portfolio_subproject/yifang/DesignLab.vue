@@ -120,11 +120,11 @@ const studies = [
 .design-lab .lab-heading { font:800 clamp(45px,7.4vw,116px)/.94 'Segoe UI',sans-serif; letter-spacing:-.055em; }
 .lab-heading em { font:italic .88em/1 Georgia,serif; }
 .lab-intro { max-width:48ch; font-size:clamp(14px,1.7vw,20px); }
-.lab-meta { position:relative; z-index:3; font:600 11px/1.4 'Courier New',monospace; letter-spacing:.1em; text-transform:uppercase; }
+.lab-meta { position:relative; z-index:3; font:600 11.5px/1.4 var(--folio-sans); letter-spacing:.11em; text-transform:uppercase; }
 .lab-menu { display:grid; grid-template-columns:1fr 1fr; gap:0 32px; margin-top:12px; }
 .design-lab .lab-menu [type="button"] { display:grid; grid-template-columns:24px 1fr 18px; gap:9px; align-items:center; width:100%; padding:13px 0; border-top:1px solid #11181340; }
 .lab-menu strong { font-weight:600; }
-.lab-menu [type="button"] > span { font:11px 'Courier New',monospace; }
+.lab-menu [type="button"] > span { font:600 11.5px var(--folio-sans); font-variant-numeric:tabular-nums; }
 @media (orientation:landscape) and (max-height:900px) {
  .lab-index { padding-block:clamp(20px,3dvh,30px); gap:clamp(12px,2dvh,18px); }
  .design-lab .lab-heading { font-size:clamp(45px,min(7.4vw,14dvh),116px); }
@@ -132,7 +132,7 @@ const studies = [
 .lab-sheet { position:relative; isolation:isolate; min-height:var(--folio-view); height:var(--folio-view); overflow:clip; padding:24px var(--gutter); background:var(--lab-paper); }
 .lab-sheet::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.4; background:linear-gradient(125deg,transparent 18%,#fff4 18.3%,transparent 19%),linear-gradient(35deg,transparent 48%,#6b8c7814 48.3%,transparent 49%),linear-gradient(160deg,transparent 70%,#fff5 70.5%,transparent 71%); background-size:47% 73%,63% 51%,81% 87%; }
 .design-lab .lab-note { position:absolute; z-index:3; bottom:24px; left:var(--gutter); right:var(--gutter); max-width:58ch; font:12px/1.4 'Segoe UI',sans-serif; }
-.lab-registration { position:absolute; right:4%; bottom:10%; font:40px/1 monospace; }
+.lab-registration { position:absolute; right:4%; bottom:10%; font:300 40px/1 var(--folio-sans); }
 .lab-scale__marks { position:absolute; inset:12% 1% 6%; display:grid; grid-template-columns:1.2fr .8fr; align-items:start; font:900 min(60vw,90dvh)/.8 'Arial Black','Segoe UI',sans-serif; letter-spacing:-.1em; pointer-events:none; }
 .lab-scale__marks span:last-child { font-size:1.25em; translate:0 -9%; }
 .design-lab .lab-small-title { position:absolute; top:64%; left:7%; max-width:20ch; font:400 clamp(15px,1.7vw,23px)/1.1 'Segoe UI',sans-serif; }
@@ -148,7 +148,7 @@ const studies = [
 .lab-edge .lab-meta { margin-top:8%; text-align:center; }
 .design-lab .lab-edge__title { position:absolute; top:46%; left:50%; translate:-50% -50%; width:80%; text-align:center; font:400 clamp(25px,4.6vw,65px)/1.04 'Segoe UI',sans-serif; letter-spacing:-.04em; }
 .lab-edge__title em { display:inline-block; margin-left:12%; font-family:Georgia,serif; }
-.lab-edge__side { position:absolute; left:4%; top:38%; writing-mode:vertical-rl; font:11px/1 monospace; }
+.lab-edge__side { position:absolute; left:4%; top:38%; writing-mode:vertical-rl; font:600 11px/1 var(--folio-sans); letter-spacing:.12em; }
 .lab-edge__side--right { left:auto; right:4%; top:54%; }
 .lab-edge .lab-note { left:25%; bottom:16%; max-width:50%; font-size:11px; }
 .lab-bars { position:absolute; display:flex; width:49%; height:61%; gap:clamp(3px,.8vw,13px); }
@@ -170,7 +170,7 @@ const studies = [
 .lab-grid__departments { display:grid; grid-template-rows:repeat(4,1fr); }
 .lab-grid__departments > div { display:flex; justify-content:center; flex-direction:column; padding:6px 12px; border-bottom:1px solid #11181380; }
 .lab-grid__departments strong { font:800 clamp(17px,3.6vw,52px)/1 Georgia,serif; }
-.lab-grid__departments span { margin-top:5px; font:10px/1.2 'Courier New',monospace; }
+.lab-grid__departments span { margin-top:5px; font:500 11px/1.25 var(--folio-sans); }
 .lab-split { background:linear-gradient(#b10813 0 49%,#f5eee2 49% 100%); color:#f5eee2; }
 .lab-split::before { display:none; }
 .design-lab .lab-split__title { position:absolute; inset:0 2%; font:500 clamp(60px,min(18vw,29dvh),300px)/.8 Georgia,serif; letter-spacing:-.06em; color:#f5eee2; }
@@ -178,7 +178,7 @@ const studies = [
 .lab-split__title span:last-child { top:54%; left:-.08em; color:#b10813; }
 .lab-split__vertical { position:absolute; right:2%; top:15%; writing-mode:vertical-rl; font:700 clamp(11px,2.8vw,32px)/1 'Segoe UI',sans-serif; letter-spacing:.12em; }
 .lab-split__cut { position:absolute; z-index:2; top:49%; left:0; width:100%; height:8%; background:#f5eee2; }
-.lab-split .lab-note { color:#b10813; font-family:'Courier New',monospace; letter-spacing:.02em; }
+.lab-split .lab-note { color:#b10813; font-family:var(--folio-sans); letter-spacing:.01em; }
 .lab-split { --folio-actions-height:clamp(80px,10dvh,112px); }
 .design-lab .lab-exit { position:absolute; z-index:5; inset:auto 0 0; color:var(--lab-ink); }
 .design-lab .lab-split .lab-note { bottom:calc(var(--folio-actions-height) + 20px); }

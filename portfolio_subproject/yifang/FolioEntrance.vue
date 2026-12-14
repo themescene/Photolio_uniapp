@@ -48,8 +48,8 @@ async function travel() {
     { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')' },
     { transform: destination },
   ], { duration: 1100, easing: 'cubic-bezier(.25,.6,.2,1)', fill: 'forwards' }))
-  overlay.value.style.backgroundColor = '#f0eee600'
-  animations.push(overlay.value.animate([{ backgroundColor: '#f0eee6' }, { backgroundColor: '#f0eee600' }], {
+  overlay.value.style.backgroundColor = '#ffffff00'
+  animations.push(overlay.value.animate([{ backgroundColor: '#ffffff' }, { backgroundColor: '#ffffff00' }], {
     duration: 1100, easing: 'ease-in-out', fill: 'forwards',
   }))
   await Promise.all(animations.map(animation => animation.finished.catch(() => undefined)))
@@ -107,6 +107,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.folio-intro { position:fixed; inset:0; z-index:2000; background:#f0eee6; color:#171914; pointer-events:none; }
+.folio-intro { position:fixed; inset:0; z-index:2000; background:#ffffff; color:#111111; pointer-events:none; }
 .folio-intro__title { position:absolute; left:0; top:0; transform-origin:0 0; }
 </style>

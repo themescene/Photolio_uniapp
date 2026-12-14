@@ -32,6 +32,7 @@ import SvgIcon from "@/components/SvgIcon.vue";
 import { useStyleStream } from "@/composables/useStyleStream";
 import { STORAGE_KEYS } from "@/config/env";
 import type { ShareDetail, StyleKey, TemplateType } from "@/types";
+import { MEMORY_BODY_LIMIT, memoryBodyLength } from "@/features/memory/body";
 
 const STYLES: StyleKey[] = ["独白", "家书", "给兄弟", "给闺蜜"];
 
@@ -73,6 +74,7 @@ const editAuthorName = ref("");
 const editH1 = ref("");
 const editH2 = ref("");
 const editBody = ref("");
+const bodyLength = computed(() => memoryBodyLength(editBody.value));
 const editStyle = ref<StyleKey | null>(null);
 const editTemplate = ref<TemplateType>("wooden_box");
 const editShowAudio = ref(true);
@@ -391,6 +393,10 @@ function onDeleteEpisode() {
 
 async function onSave() {
   if (!shareId.value || saving.value || audioBusy.value) return;
+  if (bodyLength.value > MEMORY_BODY_LIMIT && editBody.value !== (currentEpisode.value?.copywriting?.body || "")) {
+    uni.showToast({ title: uiText("正文最多 {0} 字", MEMORY_BODY_LIMIT), icon: "none" });
+    return;
+  }
   if (!canEdit.value) {
     uni.showToast({ title: "你没有编辑权限", icon: "none" });
     return;
@@ -512,10 +518,10 @@ function nextEpisode() {
             v-model="editBody"
             class="textarea"
             :disabled="styleStream.styling.value"
-            maxlength="2000"
+            :maxlength="MEMORY_BODY_LIMIT * 2"
             :placeholder='uiText("这段时光想说什么…")'
-            auto-height
           />
+          <text class="body-length" :class="{ 'body-length--over': bodyLength > MEMORY_BODY_LIMIT }">{{ bodyLength }} / {{ MEMORY_BODY_LIMIT }}</text>
           <view v-if="styleStream.styling.value" class="streaming-hint">
             <text>{{ uiText("正在为你切换文风…") }}</text>
           </view>
@@ -706,7 +712,7 @@ function nextEpisode() {
 }
 .textarea {
   width: 100%;
-  min-height: 320rpx;
+  height: 320rpx;
   padding: t.$spacing-3;
   border: 2rpx solid t.$color-border;
   border-radius: t.$radius-md;
@@ -716,6 +722,8 @@ function nextEpisode() {
   line-height: 1.7;
   box-sizing: border-box;
 }
+.body-length { display: block; text-align: right; color: t.$color-text-soft; font-size: t.$font-xs; }
+.body-length--over { color: t.$color-danger; }
 .streaming-hint {
   font-size: t.$font-xs; color: t.$color-text-mute;
   font-style: italic;

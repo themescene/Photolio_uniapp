@@ -1,5 +1,15 @@
 # Yifang portfolio continuation
 
+## 2026-12-14 media layout
+
+The formal H5 route uses the existing home wheel and four ordered project reels. `SelectedWork.vue` owns the index preview and reveals unframed original media behind the title. `FolioRailPage.vue` lays out copy and `FolioProjectRail.vue` keeps the media viewport anchored as the story pages scroll. The rail translates horizontally in landscape and vertically in portrait. Cover, reader and custom diagram layouts have their own components.
+
+`folioReels.ts` owns stills and short film sources. `RenovationFilm.vue` owns the single original MIAOZER video and shares chapter position with the page controller. `renovationStory.ts` owns the ten captions, chapter starts and legacy aliases. New layouts belong to `styles/portfolio-rail.css` and `styles/renovation-film.css`.
+
+All project pages share the Selected work return control. `useFolioPaging.ts` keeps the committed reading stop separate from the visible bounds of consecutive media pages. Check both during a scroll when changing playback, in-page continuation, or movement between media and standalone pages.
+
+Verify playback by observing time advance in the built H5. Image and video posters stay readable under reduced motion or an unavailable media request. Standard previews must serve `public/` in dev or the copied H5 assets after `npm run build:h5`. The notes below describe earlier rounds.
+
 ## Current priorities and boundaries
 
 The user's ordered rules from 2026-11-28 apply in this order:

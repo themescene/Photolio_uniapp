@@ -61,17 +61,19 @@ export function useFolioCursor(cursor: Ref<HTMLElement | null>) {
       stop()
       return
     }
-    const control = hit.closest<HTMLElement>(controls)
+    const onEmblem = !!hit.closest('.folio-emblem')
+    const control = onEmblem ? null : hit.closest<HTMLElement>(controls)
     const button = control?.matches('.folio-wheel__face, [data-folio-cursor="dot"]') || (control?.closest('.folio-image-trigger') && !control.matches('.gif-control')) ? null : control
     const outline = !!button?.matches('.folio-sample-open, .folio-video-cover')
-    const bounds = button?.getBoundingClientRect()
+    const targetNode = button?.matches('.folio-mark') ? button.querySelector<HTMLElement>('.folio-mark__name') ?? button : button
+    const bounds = targetNode?.getBoundingClientRect()
     const outset = outline ? 0 : 3
     const width = bounds ? bounds.width + outset * 2 : 16
     const height = bounds ? bounds.height + outset * 2 : 16
     const radius = button ? parseFloat(getComputedStyle(button).borderRadius) || 3 : 8
     // In dot mode, pointer travel is immediate. Carry any remaining exit-morph offset along
     // with the pointer; the existing clock still resolves that offset and all shape changes.
-    if (!button && node.dataset.mode === 'dot' && current && target) {
+    if (!button && (node.dataset.mode === 'dot' || node.dataset.mode === 'plain') && current && target) {
       current.x += x - target.x
       current.y += y - target.y
       paint()
@@ -85,9 +87,10 @@ export function useFolioCursor(cursor: Ref<HTMLElement | null>) {
       current = { ...target }
       paint()
     } else if (!frame) frame = requestAnimationFrame(tick)
-    node.dataset.mode = button ? outline ? 'outline' : 'solid' : 'dot'
+    node.dataset.mode = onEmblem ? 'plain' : button ? outline ? 'outline' : 'solid' : 'dot'
     node.classList.toggle('folio-cursor--control', !!button)
     node.classList.toggle('folio-cursor--outline', outline)
+    node.classList.toggle('folio-cursor--plain', onEmblem)
     node.classList.add('folio-cursor--visible')
   }
 

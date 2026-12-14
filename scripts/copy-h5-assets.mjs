@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "public");
-const DST = path.join(ROOT, "dist", "build", "h5");
+const DST = process.env.UNI_OUTPUT_DIR ? path.resolve(process.env.UNI_OUTPUT_DIR) : path.join(ROOT, "dist", "build", "h5");
 
 if (!existsSync(SRC)) {
   console.log("[copy-h5-assets] no public/ dir, skip");
@@ -49,4 +49,4 @@ const pdfAssets = path.join(ROOT, "node_modules", "pdfjs-dist");
 for (const folder of ["cmaps", "standard_fonts", "wasm"]) {
   await copyDir(path.join(pdfAssets, folder), path.join(DST, "pdf-preview", folder));
 }
-console.log(`[copy-h5-assets] copied public/ → dist/build/h5/ in ${Date.now() - t0}ms`);
+console.log(`[copy-h5-assets] copied public/ → ${path.relative(ROOT, DST)} in ${Date.now() - t0}ms`);

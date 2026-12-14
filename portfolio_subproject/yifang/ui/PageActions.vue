@@ -20,7 +20,7 @@ const emit = defineEmits<{ navigate: [target: string] }>()
 <style scoped>
 .folio-page-actions { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border-top:1px solid var(--line); background:var(--tone,var(--lab-paper,var(--paper))); color:inherit; }
 .folio-page-actions .folio-page-actions__button[type="button"] { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:clamp(12px,3vw,38px); min-width:0; width:100%; padding:clamp(12px,2.5dvh,24px) var(--folio-actions-inline,clamp(12px,2vw,26px)); font:inherit; background:transparent; color:inherit; border:0; border-radius:0; text-align:left; }
-.folio-page-actions__eyebrow { font:600 11px/1.35 'Courier New',monospace; text-transform:uppercase; }
+.folio-page-actions__eyebrow { font:600 12px/1.35 var(--folio-sans); letter-spacing:.1em; text-transform:uppercase; }
 .folio-page-actions__title { min-width:0; font-size:clamp(19px,3vw,42px); line-height:1; letter-spacing:-.06em; }
 .folio-page-actions__arrow { font-size:28px; line-height:1; justify-self:end; }
 .folio-page-actions--compact { height:var(--folio-actions-height,80px); }

@@ -122,6 +122,12 @@
       "path": "pages/dev/storage-boost",
       "style": { "navigationBarTitleText": "扩容包管理" }
     }
+    // #ifdef MP-WEIXIN
+    ,{
+      "path": "pages/web-upload/index",
+      "style": { "navigationBarTitleText": "原图上传" }
+    }
+    // #endif
   ],
   "tabBar": {
     "color": "#A89A8A",

@@ -1,4 +1,4 @@
 /* Owner: typography. Change this surface only; layout locks cover other pages. */
-.folio-eyebrow,.folio-code { font:600 11px/1.35 'Courier New',monospace; letter-spacing:.12em; text-transform:uppercase; }
+.folio-eyebrow,.folio-code { font:600 12px/1.35 var(--folio-sans); letter-spacing:.14em; text-transform:uppercase; font-variant-numeric:tabular-nums; }
 .folio-eyebrow { display:flex; justify-content:space-between; align-items:center; gap:12px; }
 .folio-site .folio-caption { font-size:14px; font-style:italic; color:#525549; }

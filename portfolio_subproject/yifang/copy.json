@@ -15,7 +15,7 @@
       "responseLabel": "Solution",
       "response": [
         "Working with my co-founder, I helped shape Photolio around NFC-connected keepsakes, bringing the object, its content, and the experience of giving it into one product. I led product and interaction design, built the frontend, and worked across backend integration and deployment.",
-        "The platform brings media collection, shared editing, and playback into a connected experience. An NFC-enabled object provides access to the story; the digital space gives that story room for multiple voices and formats. My work extended into product selection and promotional design, connecting what we built with how people would encounter and understand it.",
+        "The platform brings media collection, shared editing, and playback into a connected experience. An NFC-enabled object provides access to the story. The digital space gives that story room for multiple voices and formats. My work extended into product selection and promotional design, connecting what we built with how people would encounter and understand it.",
         "I later extended the platform into personal publishing, allowing people to arrange existing content into their own public spaces. My portfolio became the first use case for this new direction."
       ],
       "caption": "",
@@ -76,43 +76,19 @@
     {
       "id": "miaozhuang",
       "name": "MIAOZER",
-      "summary": "AI assistance built into the work of renovating a home. Product design and development across iOS, Android, and WeChat.",
+      "summary": "A homeowner’s chat request becomes a renovation plan they can review and update.",
       "title": "Bringing AI into the work of renovating a home",
-      "lead": "Product design and cross-platform development connecting renovation advice with project plans, materials, and local service providers.",
+      "lead": "From a homeowner’s first question to a plan for each room and a record of the work on site.",
       "brief": [
-        "Introduce AI capabilities into an existing renovation platform. Give homeowners a connected way to plan work, document progress, and find relevant products and professionals, while fitting the platform’s established mobile experiences and client delivery requirements."
+        "Renovation advice is only useful if someone can carry it into the work. Homeowners have to turn room requirements into stages, find people and materials, then keep track of what changes on site. This client project brought those tasks together inside MIAOZER’s existing mobile platform."
       ],
-      "responseLabel": "Solution",
+      "responseLabel": "The workflow",
       "response": [
-        "Working with my co-founder on MIAOZER’s AI upgrade, I designed and developed interfaces across iOS, Android, and WeChat mini-programs. My work connected the assistant to renovation diaries and platform search, so a conversation could lead into a plan, a product page, or a service-provider profile.",
-        "I also built Python assistant workflows that bring project context and retrieved platform information into the conversation. Speech input and image-based material recognition provide additional ways to begin a task. Across these features, I focused on the relationship between what the assistant says and what the user can do next.",
-        "I developed the backend agent workflows; my co-founder developed the RAG-based intelligent search. I integrated the two into the cross-platform experience.",
-        "The completed engagement was accepted by the client."
+        "A chat request becomes a project diary with rooms, stages, and suggestions drawn from the platform. Homeowners can open each stage, replace suggestions, mark work complete, and attach a record to the work it describes.",
+        "I designed and developed the iOS, Android, and WeChat interfaces and built the Python assistant workflows. My co-founder developed the RAG-based search. I integrated both with the clients, connecting chat and search to the diary, provider profiles, and product pages."
       ],
       "caption": "",
-      "themes": [
-        {
-          "heading": "Advice with somewhere to go",
-          "text": [
-            "Product and provider recommendations appear as actionable cards built from platform records. The conversation provides context; the cards lead to the relevant information. I connected these elements across search, streamed responses, and conversation history, giving the assistant a practical role within the existing product."
-          ],
-          "caption": "From a question to a product or service-provider page."
-        },
-        {
-          "heading": "A plan organized around the home",
-          "text": [
-            "The renovation diary gives each project a structure of rooms and steps, with progress and media attached to the work they describe. I developed the interfaces and assistant integration around that structure, including the states that show when a plan is being generated, is ready, or needs another attempt."
-          ],
-          "caption": "Project, room, and task views bring the renovation into focus at different scales."
-        },
-        {
-          "heading": "A connected experience across three platforms",
-          "text": [
-            "I carried the interaction design into Swift, Kotlin, and uni-app implementations, aligning navigation, chat, diary behavior, and media input. Shared API contracts connected the clients to the same underlying workflows, while each implementation accounted for its platform’s behavior."
-          ],
-          "caption": "iOS, Android, and WeChat interfaces for the same renovation workflows."
-        }
-      ],
+      "themes": [],
       "details": [
         [
           "Role",
@@ -132,7 +108,7 @@
         ],
         [
           "Scope",
-          "Interaction design, cross-platform frontend development, Python assistant workflows, API integration"
+          "I designed and built the diary, mobile clients, and Python agent workflows. I integrated my co-founder’s RAG-based search."
         ],
         [
           "Technology",
@@ -143,16 +119,16 @@
     {
       "id": "xiedao-renaissance",
       "name": "Xiedao Renaissance",
-      "summary": "A writing assistant shaped around the writer’s intent. Conversational design, training-data development, and specialized language-model experiments.",
+      "summary": "A writing editor that shows proposed changes in context and lets writers decide what goes into the draft.",
       "title": "Making room for the writer’s intent",
-      "lead": "Conversational design and language-model experimentation for a writing assistant that helps people develop an idea through dialogue.",
+      "lead": "A writing editor that puts the outline, character relationships, and proposed edits alongside the draft.",
       "brief": [
         "Develop an AI writing experience around the decisions that give a story its direction. Help writers articulate their ideas, explore a setting, and work through character motivations and narrative structure, with a specialized model suited to the venture’s computing resources."
       ],
       "responseLabel": "Approach",
       "response": [
-        "I designed a conversational approach that begins with focused questions and builds on the writer’s answers. The interaction moves from an initial idea toward a more developed story, using each exchange to clarify choices about the world, its characters, and the events that connect them.",
-        "To support this direction, I built Python pipelines for collecting and organizing reference material, then preparing instruction and multi-turn conversation data. I experimented with Qwen fine-tuning through LLaMA-Factory and quantization using AWQ and GPTQ, bringing the interaction objective into the model-development process."
+        "I built the writing structure and character relationship tools to give writers a place to develop a story alongside the draft. We built inline revision and the style library as a team. The revision view lets writers see what the agent would remove or add before deciding what to keep.",
+        "I started with training data and local model experiments. Once I switched to hosted models, I put more of my time into designing how writers could see and respond to a proposal."
       ],
       "caption": "",
       "themes": [
@@ -185,15 +161,15 @@
         ],
         [
           "Context",
-          "Early AI-writing work at Xiedao Renaissance"
+          "Writing editor built with the Xiedao Renaissance team"
         ],
         [
           "Stage",
-          "Product exploration and model experiments"
+          "2025 product exploration and model experiments"
         ],
         [
           "Scope",
-          "Conversational design, data pipelines, training-example development, fine-tuning and quantization experiments"
+          "I built writing structure and character relationships. We built inline revision and the style library together. I also worked on the data pipeline and model experiments."
         ],
         [
           "Technology",
@@ -204,7 +180,7 @@
     {
       "id": "brookline",
       "name": "Brookline Interactive Group",
-      "summary": "Community media in practice. Location shoots, live production, editing, and workflow automation during a summer internship.",
+      "summary": "I followed municipal recordings from the meeting queue to video files, then scripted the repeated download and conversion steps.",
       "title": "On site. On air.",
       "lead": "Camera operation, live production, editing, and workflow automation at Brookline Interactive Group.",
       "brief": [
@@ -212,7 +188,7 @@
       ],
       "responseLabel": "Solution",
       "response": [
-        "During my media internship, I developed a Python and Selenium workflow to download, process, and upload meeting videos to Cablecast.tv. The automation connected repetitive publishing steps within an environment I also supported through camera operation, live production, and meeting displays."
+        "I wrote Python and Selenium scripts to download municipal recordings and prepare them with FFmpeg. The broader publishing workflow also included adding lower-thirds and uploading to Cablecast.tv."
       ],
       "caption": "A publishing workflow built around the needs of a working media organization.",
       "themes": [],

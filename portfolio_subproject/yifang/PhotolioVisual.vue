@@ -22,7 +22,7 @@ const active = ref(false)
 <style scoped>
 .photolio-construction { position:relative; min-height:var(--folio-view); width:100%; overflow:hidden; color:var(--ground); background:var(--tone); background-image:linear-gradient(#2c282228 1px,transparent 1px),linear-gradient(90deg,#2c282228 1px,transparent 1px); background-size:12.5% 12.5%; isolation:isolate; }
 .photolio-construction::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.4; background:linear-gradient(125deg,transparent 18%,#fff4 18.3%,transparent 19%),linear-gradient(35deg,transparent 48%,#6b8c7814 48.3%,transparent 49%),linear-gradient(160deg,transparent 70%,#fff5 70.5%,transparent 71%); background-size:47% 73%,63% 51%,81% 87%; }
-.construction-meta { position:absolute; left:var(--gutter); top:4%; font:600 11px/1.4 'Courier New',monospace; letter-spacing:.12em; text-transform:uppercase; }
+.construction-meta { position:absolute; left:var(--gutter); top:4%; font:600 11.5px/1.4 var(--folio-sans); letter-spacing:.12em; text-transform:uppercase; }
 .construction-title { position:absolute; top:10%; left:var(--gutter); font:900 clamp(44px,min(11vw,14dvh),150px)/.83 'Arial Black','Segoe UI',sans-serif; letter-spacing:-.065em; z-index:1; }
 .construction-title em { display:block; margin-left:16%; font-family:Georgia,serif; font-weight:900; }
 .construction-body { position:absolute; inset:36% 4% 11%; display:grid; grid-template-columns:1fr 1.15fr; border:1px solid #2c282280; pointer-events:none; }
@@ -31,23 +31,23 @@ const active = ref(false)
 .construction-grid { display:grid; grid-template-rows:repeat(4,1fr); }
 .construction-grid span { display:flex; flex-direction:column; justify-content:center; border-bottom:1px solid #2c282280; padding:6px 12px; font:800 clamp(17px,3.6vw,52px)/1 Georgia,serif; }
 .construction-grid span:last-child { border:0; }
-.construction-grid small { display:block; font:9px/1.8 'Courier New',monospace; letter-spacing:.08em; }
+.construction-grid small { display:block; font:500 10.5px/1.6 var(--folio-sans); letter-spacing:.06em; }
 .construction-line { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; z-index:2; }
 .construction-line path { fill:none; stroke:#997346; stroke-width:1.2; vector-effect:non-scaling-stroke; transition:stroke .4s; }
 .construction-line circle { fill:#997346; }
 .folio-site .construction-object { position:absolute; top:35%; left:5%; width:40%; height:48%; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:3; }
 .construction-object img { width:100%; height:90%; object-fit:contain; filter:drop-shadow(0 15px 12px #4c382526); transition:transform .65s cubic-bezier(.2,.7,.2,1); }
-.construction-object span { font:10px/1.5 'Courier New',monospace; letter-spacing:.12em; padding-top:12px; }
+.construction-object span { font:600 10.5px/1.5 var(--folio-sans); letter-spacing:.12em; padding-top:12px; }
 .is-active .construction-object img { transform:rotate(-7deg) scale(1.09); }
 .construction-phone { --construction-radius:clamp(20px,3vw,42px); container-type:inline-size; position:absolute; top:10%; right:10%; height:68%; max-width:29%; aspect-ratio:.46; border-radius:var(--construction-radius); background:#302921; box-shadow:0 18px 30px #3f2f2426,inset 0 0 0 1px #a49886; z-index:3; transform:rotate(8deg); transition:transform .65s; }
 .construction-phone__frame { display:block; width:100%; height:100%; padding:var(--case-phone-bezel); }
 .construction-phone img { width:100%; height:100%; object-fit:cover; display:block; border-radius:calc(var(--construction-radius) - var(--case-phone-bezel)); }
 .construction-phone:hover { transform:rotate(3deg) scale(1.03); }
-.folio-site .photolio-construction .construction-banner { position:absolute; right:5%; bottom:9%; max-width:56%; padding:12px 16px; background:#e9cda0; border:1px solid #a38458; display:flex; align-items:center; gap:12px; font:12px/1.4 'Courier New',monospace; z-index:4; transition:box-shadow .4s,background .4s; }
+.folio-site .photolio-construction .construction-banner { position:absolute; right:5%; bottom:9%; max-width:56%; padding:12px 16px; background:#e9cda0; border:1px solid #a38458; display:flex; align-items:center; gap:12px; font:600 12.5px/1.4 var(--folio-sans); z-index:4; transition:box-shadow .4s,background .4s; }
 .construction-light { width:7px; height:7px; border-radius:50%; background:#9a6c29; flex-shrink:0; }
 .folio-site .photolio-construction.is-active .construction-banner,.folio-site .photolio-construction .construction-banner:hover { background:#ffe5ac; box-shadow:0 0 34px #d6ad6b99; }
 .is-active .construction-light { box-shadow:0 0 14px 4px #f5bf51; }
-.construction-foot { position:absolute; bottom:3%; left:var(--gutter); max-width:85%; font:10px/1.5 'Courier New',monospace; }
+.construction-foot { position:absolute; bottom:3%; left:var(--gutter); max-width:85%; font:500 11px/1.5 var(--folio-sans); letter-spacing:.02em; }
 @media (orientation:portrait) {
  .construction-title { top:12%; font-size:clamp(40px,13vw,95px); }
  .construction-meta { max-width:80%; }

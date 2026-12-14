@@ -93,19 +93,27 @@ async function confirmBind() {
   if (!media.value && selected.value.kind !== 'share' && selected.value.kind !== 'group') return
   const uid = props.presetId, item = selected.value, chosenMedia = media.value, token = auth.token
   confirming.value = true
+  bindingError.value = ''
   const confirmed = await new Promise<boolean>(resolve => uni.showModal({ title: '确认绑定已有内容',
     content: `将「${item.title}」绑定到 UID 末四位 ${uid.slice(-4)} 的卡片？不会重新上传。`,
-    confirmText: '确认绑定', success: result => resolve(!!result.confirm), fail: () => resolve(false) }))
+    confirmText: '绑定', cancelText: '返回', success: result => resolve(!!result.confirm), fail: error => {
+      logger.warn('[nfc-library] confirmation failed', { uidTail: uid.slice(-4), error })
+      bindingError.value = '无法打开绑定确认，请重试'
+      resolve(false)
+    } }))
   confirming.value = false
-  if (!confirmed || uid !== props.presetId || item !== selected.value || token !== auth.token) return
-  binding.value = true; bindingError.value = ''
+  if (!confirmed || uid !== props.presetId || item !== selected.value || token !== auth.token || props.disabled) return
+  binding.value = true
   try {
     if (chosenMedia) await bindPresetToNfcUrl(uid, absolute(chosenMedia.url), chosenMedia.type)
     else await bindPresetToShare(uid, item.sourceId)
     logger.info('[nfc-library] bound', { uidTail: uid.slice(-4), sourceId: item.sourceId, type: item.kind })
     if (readPending<string>(STORAGE_KEYS.PENDING_PRESET_ID) === uid) clearPending(STORAGE_KEYS.PENDING_PRESET_ID)
     uni.showToast({ title: '绑定成功', icon: 'success' }); binding.value = false; close(); emit('bound', uid)
-  } catch (err) { bindingError.value = nfcError(err, '绑定失败，请稍后重试') }
+  } catch (err) {
+    logger.warn('[nfc-library] bind failed', { uidTail: uid.slice(-4), type: item.kind, error: nfcError(err) })
+    bindingError.value = nfcError(err, '绑定失败，请稍后重试')
+  }
   finally { binding.value = false }
 }
 watch(() => props.refreshKey, () => void load())
@@ -128,7 +136,9 @@ onUnmounted(() => { ++serial; stopAudio() })
       <MasonryFeed v-else :items="masonry" empty_hint="还没有匹配的内容，可以先在上方上传" @pick="pick" />
       <view v-if="visible.length < filtered.length" class="library-more" role="button" @click="limit += 30"><text>{{ uiText("加载更多（") }}{{ visible.length }}/{{ filtered.length }}）</text></view>
     </template>
-    <view v-if="selected" class="library-overlay" @click.self="close">
+    <view v-if="selected" class="library-overlay">
+      <!-- 小程序编译会丢弃 .self，遮罩独立接收点击。 -->
+      <view class="library-backdrop" @click="close" />
       <view class="library-dialog" role="dialog" :aria-label="selected.kind === 'file' ? uiText('文件信息') : uiText('内容预览')" aria-modal="true">
         <view class="library-dialog-header"><view><text class="library-title">{{ selected.title }}</text><text class="library-sub">{{ uiText(KIND_LABELS[selected.kind]) }}{{ presetId ? uiText(" · 当前卡片 …") + presetId.slice(-4) : '' }}</text></view><view role="button" :aria-label='uiText("关闭内容预览")' @click="close"><SvgIcon name="close" size="32rpx" color="#6B5F52" /></view></view>
         <scroll-view scroll-y class="library-preview">
@@ -170,8 +180,9 @@ onUnmounted(() => { ++serial; stopAudio() })
 .library-btn { padding: 18rpx 28rpx; background: t.$color-accent; color: t.$color-text-invert; font-size: t.$font-sm; border-radius: t.$radius-pill; text-align: center; }
 .library-btn--ghost { background: t.$color-surface; color: t.$color-text; border: 2rpx solid t.$color-border; }
 .disabled, [aria-disabled='true'] { opacity: .45; }
-.library-overlay { position: fixed; inset: 0; z-index: 110; background: rgba(44,34,24,.45); display: flex; align-items: center; justify-content: center; padding: t.$spacing-4; }
-.library-dialog { width: 100%; max-width: var(--doc-inner-width, 100%); max-height: 88vh; background: t.$color-bg; border-radius: t.$radius-lg; display: flex; flex-direction: column; overflow: hidden; box-shadow: t.$shadow-pop; }
+.library-overlay { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; padding: t.$spacing-4; }
+.library-backdrop { position: absolute; inset: 0; background: rgba(44,34,24,.45); }
+.library-dialog { position: relative; width: 100%; max-width: var(--doc-inner-width, 100%); max-height: 88vh; background: t.$color-bg; border-radius: t.$radius-lg; display: flex; flex-direction: column; overflow: hidden; box-shadow: t.$shadow-pop; }
 .library-dialog-header { padding: t.$spacing-4; border-bottom: 2rpx solid t.$color-border; }
 .library-preview { flex: 1; min-height: 0; max-height: 60vh; }
 .library-file { display: flex; flex-direction: column; align-items: center; gap: 16rpx; padding: t.$spacing-5 t.$spacing-3; font-size: t.$font-sm; color: t.$color-text; overflow-wrap: anywhere; }

@@ -24,6 +24,10 @@ import { logger } from "@/utils/logger";
 import { STORAGE_KEYS, H5_PICK_MAX, STATIC_BASE, qrImageUrl } from "@/config/env";
 import { readPending, clearPending } from "@/utils/media";
 import type { StyleKey, TemplateType } from "@/types";
+import { MEMORY_BODY_LIMIT, memoryBodyLength } from "@/features/memory/body";
+// #ifdef MP-WEIXIN
+import { useMiniUploadHandoff } from "@/composables/useMiniUploadHandoff";
+// #endif
 
 // 上传 / 创作必须先登录：画匣子需要绑定到用户账号才能保存。
 // 防止用户花时间填完内容，到点「生成」才发现未登录被驳回（u1 痛点）；
@@ -50,6 +54,7 @@ type Step = "UPLOAD" | "COMPOSE";
 const step = ref<Step>("UPLOAD");
 const images = ref<string[]>([]);
 const text = ref("");
+const bodyLength = computed(() => memoryBodyLength(text.value));
 // 2026-08-08 hotfix14：新建流程新增【标题】字段（选填），落到 episodes[0].copywriting.h1
 // 留空则 useCreation.generate 用当天日期 "YYYY-MM-DD" 兜底
 const titleInput = ref("");
@@ -134,6 +139,25 @@ watch(() => styleStream.streamedText.value, (v) => {
 });
 
 const creation = useCreation();
+// #ifdef MP-WEIXIN
+const webpageUpload = useMiniUploadHandoff();
+const { busy: webUploading } = webpageUpload;
+function openWebUpload() {
+  if (!isLoggedIn.value) { goLogin(); return; }
+  if (isBusy.value || submitting.value || webUploading.value) return;
+  const mode = creationMode.value;
+  const album = mode === "album";
+  void webpageUpload.start(album ? "album" : "memory", {
+    image_limit: album ? 100 : Math.max(0, 9 - prepared.value.length),
+    video_limit: Math.max(0, 3 - videos.value.length),
+  }, (items) => {
+    if (creationMode.value !== mode) return;
+    creation.acceptWebUploads(items);
+    images.value = prepared.value.map(item => item.localPath);
+    if (!album && (images.value.length || videos.value.length)) step.value = "COMPOSE";
+  });
+}
+// #endif
 // 每次 originalQuality 变化都同步给 useCreation —— 之后 addVideo 走的编码/上传链
 // 会读这个 flag（跳过前端压缩 + 上传时带 original_quality=1）
 watch(originalQuality, (v) => creation.setOriginalQuality(v), { immediate: true });
@@ -258,7 +282,7 @@ function onMediaChange(arr: string[]) {
   // 相册模式：直接留在 UPLOAD，只 prepareImages 后台上传；用户点「保存相册」触发 submit
   // 不进 COMPOSE（文本 / 录音 / 文风 / 模板全不需要）
   if (creationMode.value === "album") {
-    if (arr.length > 0) creation.prepareImages(arr, pickedFileNames.value);
+    creation.prepareImages(arr, pickedFileNames.value);
     return;
   }
   if (arr.length > 0) {
@@ -273,6 +297,9 @@ function onMediaChange(arr: string[]) {
 }
 
 function resetAll() {
+  // #ifdef MP-WEIXIN
+  webpageUpload.forget();
+  // #endif
   step.value = "UPLOAD";
   images.value = [];
   text.value = "";
@@ -372,6 +399,10 @@ function onCopyH5UploadLink() {
 }
 
 async function onSubmit() {
+  if (bodyLength.value > MEMORY_BODY_LIMIT) {
+    uni.showToast({ title: uiText("正文最多 {0} 字", MEMORY_BODY_LIMIT), icon: "none" });
+    return;
+  }
   if (submitting.value) {
     logger.info('[creation-flow] 「生成」被重复点击，已在提交中，忽略');
     return;
@@ -833,6 +864,11 @@ function onRetryImage(idx: number, it: { localPath: string; errorMsg?: string })
         <text class="section-label">
           {{ uiText("照片（") }}{{ images.length }} / {{ creationMode === 'album' ? '∞' : '9' }}）
         </text>
+        <!-- #ifdef MP-WEIXIN -->
+        <button v-if="isLoggedIn" class="btn btn-ghost" :disabled="webUploading || isBusy" @click="openWebUpload">
+          <text>{{ uiText('在小程序内上传原图或视频') }}</text>
+        </button>
+        <!-- #endif -->
         <!-- 审核合规：未登录也能选图 → 进 COMPOSE → 写字 / 录音 / 选文风。
              只在点"生成"时拦登录（[CreationFlow.vue] onSubmit preflight modal）。
              chooseMedia 隐私接口已在小程序管理后台声明「相册/摄像头」，无需 manifest 声明。
@@ -1019,9 +1055,9 @@ function onRetryImage(idx: number, it: { localPath: string; errorMsg?: string })
             class="textarea"
             :disabled="styling || asrLoading"
             :placeholder='uiText("比如：那年夏天我们一起去海边……")'
-            maxlength="500"
-            auto-height
+            :maxlength="MEMORY_BODY_LIMIT * 2"
           />
+          <text class="body-length" :class="{ 'body-length--over': bodyLength > MEMORY_BODY_LIMIT }">{{ bodyLength }} / {{ MEMORY_BODY_LIMIT }}</text>
           <view v-if="styling" class="streaming-hint"><text>{{ uiText("正在为你切换文风…") }}</text></view>
           <view v-if="asrLoading" class="streaming-hint"><text>{{ uiText("正在转写你的录音…") }}</text></view>
         </view>
@@ -1470,7 +1506,7 @@ function onRetryImage(idx: number, it: { localPath: string; errorMsg?: string })
 
 .textarea {
   width: 100%;
-  min-height: 240rpx;
+  height: 320rpx;
   padding: t.$spacing-3;
   border: 2rpx solid t.$color-border;
   border-radius: t.$radius-md;
@@ -1480,6 +1516,8 @@ function onRetryImage(idx: number, it: { localPath: string; errorMsg?: string })
   line-height: 1.6;
   box-sizing: border-box;
 }
+.body-length { display: block; text-align: right; color: t.$color-text-soft; font-size: t.$font-xs; }
+.body-length--over { color: t.$color-danger; }
 .streaming-hint { font-size: 22rpx; color: t.$color-text-mute; font-style: italic; }
 
 .title-input {

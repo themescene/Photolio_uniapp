@@ -1,56 +1,90 @@
 <script setup lang="ts">
-import MiaoPhones from './MiaoPhones.vue'
-defineProps<{ lead:string }>()
-const emit=defineEmits<{image:[url:string]}>()
+defineProps<{ lead: string }>()
+const emit = defineEmits<{ navigate: [target: string] }>()
 </script>
+
 <template>
- <section class="mz-opening folio-page folio-pad" data-label="MIAOZER / Broken rhythm">
-  <header class="folio-eyebrow"><span class="folio-case__identity"><span class="folio-case__number">02 /</span><strong>MIAOZER</strong></span><span class="folio-case__counter">Case 2 of 4</span></header>
-  <div class="mz-opening__body">
-   <div class="mz-opening__type">
-    <div class="mz-opening__copy"><p class="mz-opening__overline">A home takes shape.</p><h2>ROOM<br /><span>BY <em>ROOM.</em></span></h2><p class="mz-opening__lead">{{lead}}</p></div>
-    <div class="mz-opening__rhythm" aria-hidden="true"><i v-for="n in 8" :key="n" :class="{'is-break':n===6}"></i></div>
-    <footer><span>Plan / Record / Connect</span><span>iOS · Android · WeChat</span></footer>
-   </div>
-   <div class="mz-opening__phone"><p class="mz-opening__sequence"><span>01 / Advice</span><span>02 / Progress</span></p><MiaoPhones :screens="[2,9]" @image="emit('image',$event)" /></div>
-  </div>
- </section>
+  <section class="mz-opening folio-page folio-pad" data-label="MIAOZER">
+    <div class="mz-opening__type">
+      <p class="mz-opening__name">MIAOZER</p>
+      <h2>ROOM<br /><span>BY ROOM.</span></h2>
+      <p class="mz-opening__lead">{{ lead }}</p>
+      <div class="mz-opening__actions">
+        <component :is="'button'" type="button" class="mz-opening__action" @click="emit('navigate', 'miaozhuang-film-search')">
+          Watch the recording <span aria-hidden="true">↓</span>
+        </component>
+        <component :is="'button'" type="button" class="mz-opening__action" @click="emit('navigate', 'miaozhuang-film-plan')">
+          Go to the diary <span>0:56</span>
+        </component>
+      </div>
+    </div>
+    <figure class="mz-opening__work">
+      <img :src="'/folio-miaozer/bathroom-cover.webp'" width="648" height="1105" loading="lazy"
+        alt="A tiled bathroom and vanity, from a worker’s portfolio in MIAOZER." />
+      <figcaption>Past work shown in a worker’s portfolio.</figcaption>
+    </figure>
+  </section>
 </template>
+
 <style scoped>
-.mz-opening{position:relative;display:flex;flex-direction:column;gap:18px;background:#3b2115;color:#ffe4cf;padding-block:24px 18px;padding-right:clamp(16px,2vw,32px);overflow:hidden;}
-.mz-opening>header{flex-shrink:0;align-items:baseline;}
-.mz-opening__body{display:grid;grid-template-columns:minmax(0,.43fr) minmax(0,.57fr);gap:clamp(24px,3.5vw,56px);flex:1;min-height:0;}
-.mz-opening__type{display:flex;flex-direction:column;min-width:0;justify-content:center;}
-.mz-opening__copy{margin-block:auto;padding-block:24px 36px;}
-.mz-opening__overline{font:italic clamp(18px,1.7vw,25px) Georgia,serif;color:#ff9a48;}
-.folio-site .mz-opening h2{font:850 clamp(40px,min(5.6vw,10dvh),90px)/.96 'Segoe UI',sans-serif;letter-spacing:-.04em;margin:22px 0 28px;}
-.mz-opening h2>span{white-space:nowrap;}.mz-opening h2 em{font:italic 1em Georgia,serif;color:#ff9a48;}
-.mz-opening__lead{font-size:clamp(15px,1.35vw,20px);line-height:1.55;max-width:35ch;}
-.mz-opening__rhythm{height:23px;display:flex;gap:4%;flex-shrink:0;margin-top:24px;}.mz-opening__rhythm i{flex:1;background:#ff9a48;}.mz-opening__rhythm .is-break{transform:translateY(-15px) rotate(-24deg) scale(1.15);background:#fff5e9;}
-.mz-opening footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:24px;font:10px/1.5 'Courier New',monospace;letter-spacing:.04em;text-transform:uppercase;}
-.mz-opening__phone{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;}
-.mz-opening__sequence{display:flex;justify-content:space-around;gap:16px;flex-shrink:0;padding-bottom:8px;font:11px/1.5 'Courier New',monospace;color:#ffb473;}
-.mz-opening__phone :deep(.miao-phones){flex:1;height:100%;gap:clamp(12px,1.6vw,26px);align-items:center;}
-.mz-opening__phone :deep(.miao-phone-item){width:min(calc((100% - clamp(12px,1.6vw,26px))/2),calc((var(--folio-view) - 145px)*.48));}
-.mz-opening__phone :deep(.miao-phone-item figcaption){display:none;}
-@media(orientation:portrait){
- .mz-opening{padding:20px var(--gutter);gap:16px;}
- .mz-opening__body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:24px;}
- .mz-opening__copy{margin:0;padding:0;}
- .folio-site .mz-opening h2{font-size:clamp(38px,11vw,72px);margin:10px 0 16px;}
- .mz-opening__lead{font-size:15px;line-height:1.45;max-width:42ch;}
- .mz-opening__rhythm{height:14px;margin-top:22px;}.mz-opening__rhythm .is-break{transform:translateY(-8px) rotate(-24deg) scale(1.15);}
- .mz-opening footer{font-size:9px;margin-top:14px;}
- .mz-opening__phone{align-self:stretch;}
- .mz-opening__phone :deep(.miao-phone-item){width:min(44%,calc((var(--folio-view) - 415px)*.46));}
- .mz-opening__sequence{font-size:10px;}
+.mz-opening {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: center;
+  gap: clamp(30px,7vw,114px);
+  padding-block: clamp(30px,7dvh,68px);
+  background: #3b2115;
+  color: #ffe4cf;
 }
-@media(orientation:portrait) and (max-height:760px){
- .mz-opening{padding-block:14px;gap:12px;}.mz-opening__body{gap:16px;}
- .folio-site .mz-opening h2{font-size:clamp(33px,10.2vw,48px);margin:8px 0 12px;}
- .mz-opening__lead{font-size:14px;}.mz-opening__overline{font-size:18px;}
- .mz-opening__rhythm{height:12px;margin-top:18px;}.mz-opening footer{margin-top:12px;}
- .mz-opening__phone :deep(.miao-phone-item){width:min(44%,calc((var(--folio-view) - 390px)*.43));}
+.mz-opening__type { min-width: 0; }
+.mz-opening__name {
+  width: fit-content;
+  border-top: 2px solid #ff9a48;
+  padding-top: 7px;
+  font-size: .9rem;
+  font-weight: 700;
+  letter-spacing: .055em;
 }
-@media(orientation:landscape) and (max-height:540px){.mz-opening{min-height:600px;}.mz-opening__phone :deep(.miao-phone-item){width:min(44%,210px);}}
+.folio-site .mz-opening h2 {
+  margin: 23px 0;
+  font-size: clamp(53px,8.4vw,134px);
+  font-weight: 800;
+  line-height: .84;
+  letter-spacing: -.063em;
+}
+.mz-opening h2 span { display: block; color: #ff9a48; }
+.mz-opening__lead { font-size: clamp(16px,1.55vw,22px); line-height: 1.45; max-width: 34ch; }
+.mz-opening__actions { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 14px; }
+.folio-site .mz-opening__action[type="button"] {
+  min-height: 47px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #ff9a48a3;
+  color: #ffe4cf;
+  font-weight: 650;
+}
+.mz-opening__action span { color: #ff9a48; }
+.folio-site .mz-opening__action:hover { color: #ffb57a; }
+.mz-opening__work { width: min(100%,calc((var(--folio-view) - 122px) * .8),530px); justify-self: end; }
+.mz-opening__work img {
+  display: block;
+  width: 100%;
+  aspect-ratio: .8;
+  height: auto;
+  object-fit: cover;
+  object-position: center 54%;
+  border: 1px solid #ffe0c66b;
+  background: #251910;
+}
+.mz-opening__work figcaption { margin-top: 8px; font-size: .84rem; color: #efceb8; }
+.folio-site .mz-opening button:focus-visible { outline-color: #ffb57a; }
+@media (orientation: portrait) {
+  .mz-opening { grid-template-columns: minmax(0,1fr); align-content: center; gap: 26px; padding-block: 24px; }
+  .folio-site .mz-opening h2 { margin: 16px 0; font-size: clamp(48px,14vw,84px); }
+  .mz-opening__lead { line-height: 1.4; max-width: 38ch; }
+  .mz-opening__actions { margin-top: 9px; }
+  .mz-opening__work { width: min(100%,440px); justify-self: start; }
+  .mz-opening__work img { aspect-ratio: 1.08; }
+}
 </style>
