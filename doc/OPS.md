@@ -1,5 +1,13 @@
 # 画匣子 · 服务器运维手册
 
+## 2026-12-14 作品集媒体舞台重构、瑞士黑白灰雾蓝主题与 H5 线上发布
+
+- 用户明确授权推送最新源码至 GitHub 并直接部署上线。前端源码 `465802e` 已推送 `themescene/Photolio_uniapp` 的 `main` 与 `codex/portfolio-responsive-20261128`（排除 `.orca`/`.codex`/`.agent`/`.local-backups`/`.env`/`folio-local` 等非源码目录）。本次不发布后端、不改 nginx。
+- 备份及发布记录位于 `/var/backups/photolio/20261214-yifang-465802e/`：`frontend-before.tar.gz`（195 MB）为原站完整备份，`h5.tar.gz`、`manifest.sha256`、`stage-verify.log`、`live-verify.log` 为本次发布包与校验记录；本地副本在 `.local-backups/release-20261214-465802e/`。
+- 先在 `stage/` 校验 515 个发布文件 SHA-256，再 `rsync -a --exclude=index.html`（不加 `--delete`，保留历史资产与 `folio-local`），最后原子切换 `index.html.next -> index.html` 并在 `/var/www/photolio-h5` 复校 515 文件一致。公网首页 SHA-256 为 `fe579b9d70d0dad5cdb776c322ec2cfc27304ac5508f87dc9d70dea5581fcb72`，与本地一致；`miaozer.mp4` 为 `53241e1de4a77f6c60800eb357bfe10e06279d5d9b6362caa6cb3199e0a1aa5b`。
+- 公网实测：`/health`、`/about.html`、最新简历 PDF 均返回 200；四条项目 MP4 均返回 Range 206；本机 Edge 直连 `https://hxiazi.com/#/pages/yifang-wang?work=miaozhuang-film-plan` 实测 Range 206 直达 0:56.1 并解码推进至 58.19s（`readyState: 4`）；首页纯白瑞士风、`Selected work.`、`About` 深灰点阵、零分号与按钮移除均已目视确认；`nginx` 与 `pianyu-backend` 均 `active`。
+- 回退首页：`ssh hz 'tar -xOf /var/backups/photolio/20261214-yifang-465802e/frontend-before.tar.gz ./index.html > /var/www/photolio-h5/index.html.next && mv /var/www/photolio-h5/index.html.next /var/www/photolio-h5/index.html'`。旧 assets 保留，可随入口恢复；用户数据不作改动。
+
 ## 2026-12-05 avatar and social relationship fixes
 
 H5 and seven backend source files deployed with verified backups under
